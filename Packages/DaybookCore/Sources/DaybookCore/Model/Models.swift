@@ -53,6 +53,11 @@ public struct EventKey: Hashable, Sendable, Codable {
     }
 }
 
+/// The organiser's status of an event, as the calendar database reports it.
+public enum EventStatus: String, Sendable, Codable, CaseIterable {
+    case none, confirmed, tentative, canceled
+}
+
 public struct EventInfo: Identifiable, Hashable, Sendable {
     public let key: EventKey
     public var calendarID: String
@@ -72,6 +77,8 @@ public struct EventInfo: Identifiable, Hashable, Sendable {
     public var timeZoneID: String?
     /// False when the event's calendar is read-only.
     public var isEditable: Bool
+    /// `.canceled` when the organiser called the meeting off (see `isCanceled`).
+    public var status: EventStatus
 
     public var id: EventKey { key }
 
@@ -80,7 +87,7 @@ public struct EventInfo: Identifiable, Hashable, Sendable {
     public init(key: EventKey, calendarID: String, title: String, start: Date, end: Date,
                 isAllDay: Bool, location: String? = nil, notes: String? = nil, url: URL? = nil,
                 recurrence: RecurrenceRule? = nil, attendees: [Attendee] = [], alert: AlertOffset? = nil,
-                timeZoneID: String? = nil, isEditable: Bool = true) {
+                timeZoneID: String? = nil, isEditable: Bool = true, status: EventStatus = .none) {
         self.key = key
         self.calendarID = calendarID
         self.title = title
@@ -95,13 +102,14 @@ public struct EventInfo: Identifiable, Hashable, Sendable {
         self.alert = alert
         self.timeZoneID = timeZoneID
         self.isEditable = isEditable
+        self.status = status
     }
 
     /// The same event under another key (a moved single event, an occurrence of a series).
     public func with(key: EventKey) -> EventInfo {
         EventInfo(key: key, calendarID: calendarID, title: title, start: start, end: end, isAllDay: isAllDay,
                   location: location, notes: notes, url: url, recurrence: recurrence, attendees: attendees,
-                  alert: alert, timeZoneID: timeZoneID, isEditable: isEditable)
+                  alert: alert, timeZoneID: timeZoneID, isEditable: isEditable, status: status)
     }
 }
 

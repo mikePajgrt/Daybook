@@ -29,6 +29,8 @@ public enum DemoData {
 
     /// The detailed event the detail and editor captures show (on the month's 17th).
     public static let detailedEventID = "demo-api"
+    /// A meeting Exchange called off, kept in the calendar (on the month's 18th), for "Nezobrazovat zrušené schůzky".
+    public static let canceledEventID = "demo-canceled"
     /// The weekly series: every Monday at 8:30, from the month's first Monday.
     public static let seriesID = "demo-weekly"
 
@@ -119,6 +121,11 @@ public enum DemoData {
               minutes: 90, location: "Bazén Podolí")
         timed("demo-outage", "Odstávka DB", calendarID: "demo-team", dayOfMonth: 17, hour: 14, minutes: 60)
         timed("demo-night", "Noční nasazení", calendarID: "demo-team", dayOfMonth: 19, hour: 22, minutes: 240)
+        timed(canceledEventID, "Zrušeno: Call s dodavatelem", calendarID: "demo-work", dayOfMonth: 18, hour: 11,
+              minutes: 60)
+        if let index = result.firstIndex(where: { $0.key.externalID == canceledEventID }) {
+            result[index].status = .canceled
+        }
 
         // Everything the event detail can show, on one event.
         if let index = result.firstIndex(where: { $0.key.externalID == detailedEventID }) {

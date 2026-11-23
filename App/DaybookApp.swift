@@ -74,6 +74,7 @@ struct DaybookApp: App {
             if arguments.contains("-demo-calendars") { staged.insert("calendars") }
             staged.formUnion(DemoStaging.screens(in: arguments))
             defaults.removeObject(forKey: AppModel.lastCalendarKey)
+            defaults.removeObject(forKey: AppModel.hidesCanceledKey)
             // Demo categories live in memory only, never in the on-disk store.
             let categoryStore = arguments.contains("-demo-no-categories")
                 ? InMemoryCategoryStore()
@@ -110,6 +111,7 @@ struct DaybookApp: App {
         // App menu, Settings… (⌘,).
         Settings {
             SettingsView()
+                .environment(model)
                 .frame(width: 460)
                 .frame(minHeight: 520)
                 .modifier(ThemedRoot(forcedScheme: demoColorScheme))

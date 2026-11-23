@@ -83,8 +83,10 @@ final class SearchModel {
             guard !Task.isCancelled, let self else { return }
             let events = await self.loadCorpus()
             guard !Task.isCancelled, let app = self.app else { return }
-            let candidates = self.includesHidden ? events
-                : app.filter.visibleEvents(events, categories: app.categoryModel.filter,
+            // Hidden called-off meetings stay hidden even with "Hledat i ve vypnutých": a preference, not a switch.
+            let shown = events.shown(hidingCanceled: app.hidesCanceled)
+            let candidates = self.includesHidden ? shown
+                : app.filter.visibleEvents(shown, categories: app.categoryModel.filter,
                                            assignments: app.categoryModel.assignments, known: app.categoryModel.knownIDs)
             let known = Set(app.calendars.map(\.id))
             let today = app.today

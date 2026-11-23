@@ -295,7 +295,17 @@ final class EventKitCalendarStore: CalendarStore {
                          alert: event.alarms?.first { $0.absoluteDate == nil && $0.relativeOffset <= 0 }
                              .map { AlertOffset(minutesBefore: Int((-$0.relativeOffset / 60).rounded())) },
                          timeZoneID: event.isAllDay ? nil : event.timeZone?.identifier,
-                         isEditable: event.calendar?.allowsContentModifications ?? false)
+                         isEditable: event.calendar?.allowsContentModifications ?? false,
+                         status: status(of: event.status))
+    }
+
+    private static func status(of status: EKEventStatus) -> EventStatus {
+        switch status {
+        case .confirmed: .confirmed
+        case .tentative: .tentative
+        case .canceled: .canceled
+        default: .none
+        }
     }
 
     private static func recurrence(of rule: EKRecurrenceRule) -> RecurrenceRule {

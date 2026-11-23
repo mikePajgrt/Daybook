@@ -45,6 +45,7 @@ final class AppModel {
     static let lastCalendarKey = "lastCalendarID"
     static let hiddenCalendarsKey = "hiddenCalendarIDs"
     static let viewModeKey = "viewMode"
+    static let hidesCanceledKey = "hidesCanceledEvents"
     /// For overlap, a timed event lasts at least this long: blocks are never drawn shorter.
     static let minimumBlockDuration: TimeInterval = 30 * 60
     /// Months either side of the focused one that the month view scrolls through.
@@ -74,6 +75,14 @@ final class AppModel {
     private(set) var access: CalendarAccess
     private(set) var calendars: [CalendarInfo] = []
     private(set) var filter: VisibilityFilter
+    /// "Nezobrazovat zrušené schůzky": called-off meetings leave every view and search. Remembered per device.
+    var hidesCanceled: Bool {
+        didSet {
+            guard hidesCanceled != oldValue else { return }
+            defaults.set(hidesCanceled, forKey: Self.hidesCanceledKey)
+            filterChanged()
+        }
+    }
     /// Day, week or month. Remembered per device.
     private(set) var mode: ViewMode
     /// Any instant inside the period on screen. In the month it follows the month that owns the viewport.
@@ -138,6 +147,7 @@ final class AppModel {
         self.mode = defaults.string(forKey: Self.viewModeKey).flatMap(ViewMode.init(rawValue:)) ?? .month
         self.access = store.access
         self.filter = VisibilityFilter(storedValue: defaults.stringArray(forKey: Self.hiddenCalendarsKey) ?? [])
+        self.hidesCanceled = defaults.bool(forKey: Self.hidesCanceledKey)
         self.categoryModel = CategoryModel(store: categoryStore, defaults: defaults)
         self.search = SearchModel()
         search.app = self
@@ -234,20 +244,22 @@ final class AppModel {
         }
     }
 
-    /// The events of the period on screen, after the calendar and category filters.
+    /// The events of the period on screen, after the calendar and category filters and without called-off
+    /// meetings when the user hides them.
     private func visibleEvents(in interval: DateInterval) -> [EventInfo] {
         guard access == .granted, let cached else { return [] }
         let inside = cached.events.filter {
             ($0.start < interval.end && $0.end > interval.start) || ($0.start == $0.end && interval.contains($0.start))
-        }
+        }.shown(hidingCanceled: hidesCanceled)
         // Categories filter before any layout, so rows close up and grids re-lay-out.
         return filter.visibleEvents(inside, categories: categoryModel.filter, assignments: categoryModel.assignments,
                                     known: categoryModel.knownIDs)
     }
 
-    /// Whether `event` passes the calendar and category filters.
+    /// Whether `event` passes the calendar and category filters and is not a hidden called-off meeting.
     func isVisible(_ event: EventInfo) -> Bool {
-        filter.isVisible(event.calendarID)
+        !(hidesCanceled && event.isCanceled)
+            && filter.isVisible(event.calendarID)
             && (!categoryModel.filter.isFiltering
                 || categoryModel.filter.isVisible(categoryIDs: categoryModel.assignments.categoryIDs(for: event.key),
                                                   known: categoryModel.knownIDs))

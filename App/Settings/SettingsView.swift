@@ -1,9 +1,11 @@
 import DaybookCore
 import SwiftUI
 
-/// Settings: the appearance (system, light, dark) and the colour theme. The Mac shows it in its Settings
-/// window (app menu, Settings…, ⌘,); iPhone pushes it in the calendars sheet, iPad opens it from the rail.
+/// Settings: the appearance (system, light, dark), the colour theme and whether called-off meetings show.
+/// The Mac shows it in its Settings window (app menu, Settings…, ⌘,); iPhone pushes it in the calendars sheet,
+/// iPad opens it from the rail.
 struct SettingsView: View {
+    @Environment(AppModel.self) private var model
     @AppStorage(AppearanceSettings.themeKey, store: AppearanceSettings.store) private var theme = ColorTheme.default
     @AppStorage(AppearanceSettings.appearanceKey, store: AppearanceSettings.store)
     private var appearance = AppearanceChoice.system
@@ -31,6 +33,12 @@ struct SettingsView: View {
                 Text("Barevné schéma")
             } footer: {
                 Text("Kalendáře si nechávají své barvy. Na každém pozadí se upraví jen jejich jas, aby čáry zůstaly čitelné.")
+            }
+            Section {
+                Toggle("Nezobrazovat zrušené schůzky", isOn: Bindable(model).hidesCanceled)
+                    .listRowBackground(Theme.ground)
+            } footer: {
+                Text("Schůzky, které organizátor zrušil, i ty, jejichž název začíná „Zrušeno:“ nebo „Canceled:“.")
             }
             Section {
                 LabeledContent("Verze") {
