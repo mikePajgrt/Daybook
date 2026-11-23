@@ -32,6 +32,8 @@
 	<string>public.app-category.productivity</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Daybook zobrazuje a upravuje události z kalendářů, které máte v zařízení.</string>
+	<key>NSDockTilePlugIn</key>
+	<string>DaybookDockTile.docktileplugin</string>
 	<key>NSSupportsAutomaticTermination</key>
 	<false/>
 	<key>NSSupportsSuddenTermination</key>

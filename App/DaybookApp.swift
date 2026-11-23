@@ -138,12 +138,34 @@ struct DaybookApp: App {
 /// Closing the last window leaves Daybook running, as Calendar does: the Dock icon (or ⌘-Tab) opens the
 /// window again. Without this, macOS quits a windowless SwiftUI app through automatic termination (also
 /// switched off in Info.plist, `NSSupportsAutomaticTermination`).
+/// While it runs, the Dock icon carries today's day of the month (DayIcon), redrawn when the day changes.
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
+    private var iconDay: Int?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         ProcessInfo.processInfo.disableAutomaticTermination("Daybook stays open without a window")
+        updateIcon()
+        // Midnight, a clock or time-zone change, a new calendar or locale, and waking (a day may have passed asleep).
+        for name in [Notification.Name.NSCalendarDayChanged, .NSSystemTimeZoneDidChange,
+                     NSLocale.currentLocaleDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(updateIcon), name: name, object: nil)
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(updateIcon),
+                                                          name: NSWorkspace.didWakeNotification, object: nil)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// The application icon rather than a Dock tile view: it also reaches ⌘-Tab and alerts, and DayIcon gives it
+    /// a bitmap drawn at each size, so it stays sharp at every Dock size.
+    @objc private func updateIcon() {
+        DispatchQueue.main.async { [self] in
+            let day = DayIcon.day()
+            guard day != iconDay else { return }
+            iconDay = day
+            NSApp.applicationIconImage = DayIcon.image(day: day)
+        }
+    }
 }
 #endif
 
