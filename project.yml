@@ -17,7 +17,7 @@ settings:
     # short commit hash, and a Release build from Xcode still at 1 gets them from the build phase
     # "Stamp build number", so every archive has a new build number for App Store Connect.
     # Project-wide, so the Dock tile plug-in carries the app's version too.
-    MARKETING_VERSION: "0.2.3"
+    MARKETING_VERSION: "0.2.4"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Daybook:
