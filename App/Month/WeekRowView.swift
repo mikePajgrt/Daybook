@@ -33,6 +33,9 @@ struct WeekRowView: View {
     var onCreateEvent: ((Date) -> Void)? = nil
     /// Offered with `onCreateEvent` in the empty space's context menu (Mac, iPad). `nil` leaves it out.
     var onCreateAllDayEvent: ((Date) -> Void)? = nil
+    /// Called when a day is pressed and held with a finger (iPhone: anywhere in the cell; iPad: its empty
+    /// space; creates an event that day). Touch only: on the Mac the double-click does this. `nil` disables it.
+    var onHoldDay: ((Date) -> Void)? = nil
     /// Clicking an event opens its detail (Mac, iPad). On iPhone a tap opens the day instead.
     var eventsOpenDetail = false
 
@@ -87,13 +90,20 @@ struct WeekRowView: View {
             Spacer(minLength: WeekMetrics.bottomInset)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(calendar.isDateInWeekend(day.date) ? AnyShapeStyle(Theme.weekend) : AnyShapeStyle(Color.clear))
+        // iPad: the hold is the cell's ground, so events and the day number above it keep their own presses.
+        .background {
+            Rectangle()
+                .fill(calendar.isDateInWeekend(day.date) ? AnyShapeStyle(Theme.weekend) : AnyShapeStyle(Color.clear))
+                .modifier(DayCellHold(day: day.date, onHold: eventsOpenDetail ? onHoldDay : nil))
+        }
         .clipped()
         .overlay(alignment: .trailing) {
             if !isLast { Rectangle().fill(Theme.rule).frame(width: 1) }
         }
         .modifier(DayCellTaps(day: day.date, onSelect: onSelectDay, onCreate: onCreateEvent,
                               onCreateAllDay: onCreateAllDayEvent))
+        // iPhone: events in the cell are drawing only, so the hold takes the whole cell, as the tap does.
+        .modifier(DayCellHold(day: day.date, onHold: eventsOpenDetail ? nil : onHoldDay))
         // A day is one group: its date and how many events it has, then the events themselves.
         .accessibilityElement(children: .contain)
         .accessibilityLabel(DayText.spoken(day.date, isToday: day.date == today, count: eventCount(column: column)))
@@ -174,7 +184,9 @@ struct WeekRowView: View {
 }
 
 /// Taps on a day cell: one tap selects the day (iPhone), a double click on empty space creates
-/// an event there (Mac, iPad), and its context menu offers a timed or an all-day event that day.
+/// an event there (Mac, iPad), and a right-click's context menu offers a timed or an all-day event
+/// that day (Mac, and the iPad app on a Mac). On a touch screen a long press belongs to `DayCellHold`,
+/// which opens the editor straight away, so the menu is left out there.
 /// Events inside the cell take their own clicks and context menus first.
 private struct DayCellTaps: ViewModifier {
     let day: Date
@@ -188,17 +200,64 @@ private struct DayCellTaps: ViewModifier {
         } else if let onCreate {
             content.contentShape(Rectangle())
                 .onTapGesture(count: 2) { onCreate(day) }
-                .contextMenu {
+                .modifier(PointerOnlyMenu {
                     Button("Nová událost", systemImage: "plus") { onCreate(day) }
                     if let onCreateAllDay {
                         Button("Nová celodenní událost", systemImage: "calendar.badge.plus") { onCreateAllDay(day) }
                     }
-                }
+                })
                 .accessibilityAction(named: Text("Nová událost v tento den")) { onCreate(day) }
         } else {
             content
         }
     }
+}
+
+/// A context menu only where it is reached by a right-click alone: on the Mac, and for the iPad app
+/// on a Mac. On iPhone and iPad a long press would raise it, and there the long press is the day's.
+private struct PointerOnlyMenu<MenuItems: View>: ViewModifier {
+    @ViewBuilder let items: () -> MenuItems
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.contextMenu(menuItems: items)
+        #else
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            content.contextMenu(menuItems: items)
+        } else {
+            content
+        }
+        #endif
+    }
+}
+
+/// Press and hold on a day with a finger: opens the editor for a new event that day, as the double-click
+/// does on the Mac. On iPad it sits on the cell's ground, under the events and the day number, so a press
+/// on those stays theirs; on iPhone, where events take no presses, on the whole cell. A long press fails as soon as the finger moves, so the month still
+/// scrolls. Touch only: on the Mac the modifier leaves the cell as it is.
+private struct DayCellHold: ViewModifier {
+    let day: Date
+    let onHold: ((Date) -> Void)?
+
+    #if os(iOS)
+    @State private var holds = 0
+
+    func body(content: Content) -> some View {
+        if let onHold {
+            content
+                .contentShape(Rectangle())
+                .onLongPressGesture {
+                    holds += 1
+                    onHold(day)
+                }
+                .sensoryFeedback(.impact(weight: .light), trigger: holds)
+        } else {
+            content
+        }
+    }
+    #else
+    func body(content: Content) -> some View { content }
+    #endif
 }
 
 /// An all-day or multi-day event. Across several days it is a line with the title set into it;

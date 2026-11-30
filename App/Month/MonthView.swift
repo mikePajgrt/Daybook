@@ -33,6 +33,16 @@ struct MonthView: View {
 
     private var compact: Bool { sizeClass == .compact }
 
+    /// A finger's long press on a day creates an event there: on a touch screen only. The Mac (and the
+    /// iPad app on a Mac) double-clicks instead, and keeps the right-click menu.
+    private var holdCreatesEvent: Bool {
+        #if os(iOS)
+        !ProcessInfo.processInfo.isiOSAppOnMac
+        #else
+        false
+        #endif
+    }
+
     private var weekdaySymbols: [String] {
         let symbols = model.calendar.shortStandaloneWeekdaySymbols
         let first = model.calendar.firstWeekday - 1
@@ -123,6 +133,8 @@ struct MonthView: View {
                                 // context menu offers a timed or an all-day one.
                                 onCreateEvent: compact ? nil : { model.beginNewEvent(onDay: $0) },
                                 onCreateAllDayEvent: compact ? nil : { model.beginNewAllDayEvent(onDay: $0) },
+                                // iPhone and iPad: pressing and holding a day's empty space creates an event that day.
+                                onHoldDay: holdCreatesEvent ? { model.beginNewEvent(onDay: $0) } : nil,
                                 eventsOpenDetail: !compact)
                         .frame(height: height)
                         .id(week.id)
