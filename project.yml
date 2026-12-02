@@ -16,7 +16,6 @@ settings:
     # build-local-mac.sh put in the UTC date and time of the build (scripts/build-number.sh) and the
     # short commit hash, and a Release build from Xcode still at 1 gets them from the build phase
     # "Stamp build number", so every archive has a new build number for App Store Connect.
-    # Project-wide, so the Dock tile plug-in carries the app's version too.
     MARKETING_VERSION: "0.2.4"
     CURRENT_PROJECT_VERSION: "1"
 targets:
@@ -27,12 +26,6 @@ targets:
       - path: App
     dependencies:
       - package: DaybookCore
-      # Mac only: today's date on the Dock tile while the app is not running.
-      - target: DaybookDockTile
-        destinationFilters: [macOS]
-        embed: true
-        copy:
-          destination: plugins
     postBuildScripts:
       - name: Stamp build number
         script: '"$SRCROOT/scripts/stamp-build-number.sh"'
@@ -52,8 +45,6 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         DaybookCommit: $(DAYBOOK_COMMIT)
         LSApplicationCategoryType: public.app-category.productivity
-        # Mac: the Dock tile plug-in that draws today's date while the app is not running (DockTile/).
-        NSDockTilePlugIn: DaybookDockTile.docktileplugin
         NSCalendarsFullAccessUsageDescription: "Daybook zobrazuje a upravuje události z kalendářů, které máte v zařízení."
         UILaunchScreen: {}
         # Empty unless DAYBOOK_CLOUDKIT_CONTAINER is set: categories then stay on the device.
@@ -108,30 +99,6 @@ targets:
       configs:
         Release:
           DAYBOOK_CLOUDKIT_ENVIRONMENT: Production
-
-  # Mac: draws the Dock tile with today's date for Daybook kept in the Dock while it is not running, with the
-  # same drawing the running app uses (App/System/DayIcon.swift). Embedded in Contents/PlugIns.
-  DaybookDockTile:
-    type: bundle
-    platform: macOS
-    deploymentTarget: "26.0"
-    sources:
-      - path: DockTile
-      - path: App/System/DayIcon.swift
-    info:
-      path: DockTile/Info.plist
-      properties:
-        CFBundleExecutable: $(EXECUTABLE_NAME)
-        CFBundleShortVersionString: $(MARKETING_VERSION)
-        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSPrincipalClass: DaybookDayTilePlugIn
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.trim.daybook.docktile
-        WRAPPER_EXTENSION: docktileplugin
-        SWIFT_VERSION: "5.0"
-        CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: XZR6HSC88P
 
   # The app's SwiftData category store, tested on the Mac without a host app or signing identity.
   # The few app files it needs are compiled into the test bundle.

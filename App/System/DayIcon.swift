@@ -5,8 +5,7 @@ import CoreText
 /// The Mac Dock tile with today's day of the month, as Calendar's icon shows it. The tile is the app icon's
 /// diagram (scripts/make-app-icon.swift, which still draws the static icon for Finder) with the interchange
 /// grown to carry the number in midnight on porcelain, the way the app draws today. Drawn by the running app
-/// (MacAppDelegate) and by the Dock tile plug-in while the app is not running (DockTile/), which compiles
-/// this same file.
+/// (MacAppDelegate); while the app is not running, the Dock shows the static icon.
 enum DayIcon {
     /// The day of the month the icon shows at `date`: in the user's calendar and time zone unless given others.
     static func day(at date: Date = Date(), in calendar: Calendar = .autoupdatingCurrent) -> Int {
