@@ -34,6 +34,8 @@ struct DaybookApp: App {
         //   -demo-new-calendar, -demo-calendar-color  editing states (see DemoStaging)
         //   -demo-category-off       the category Porady switched off
         //   -demo-uncategorized-off  "Bez kategorie" switched off
+        //   -demo-hidden             the category Děti marked hidden (its events concealed, the bar's eye shown)
+        //   -demo-hidden-revealed    as -demo-hidden, with the eye open: Děti's events shown
         //   -demo-icloud-unavailable, -demo-icloud-syncing, -demo-not-saved  the sync line's other states
         //   -demo-categories, -demo-category-editor, -demo-category-delete, -demo-editor-categories,
         //   -demo-detail-categories  category states (see DemoStaging)
@@ -83,8 +85,12 @@ struct DaybookApp: App {
                     syncState: arguments.contains("-demo-icloud-unavailable") ? .iCloudUnavailable
                         : arguments.contains("-demo-icloud-syncing") ? .syncing
                         : arguments.contains("-demo-not-saved") ? .notSaved : .localOnly)
+            if arguments.contains("-demo-hidden") || arguments.contains("-demo-hidden-revealed") {
+                try? categoryStore.setHidden(true, ofCategory: DemoData.childrenCategoryID)
+            }
             let model = AppModel(store: store, categoryStore: categoryStore, defaults: defaults, calendar: calendar,
                                  now: now, clockIsFixed: true, stagedScreens: staged)
+            if arguments.contains("-demo-hidden-revealed") { model.demoRevealHiddenCategories() }
             if let delay = DemoStaging.value(after: "-demo-load-delay", in: arguments).flatMap(Double.init) {
                 model.demoLoadDelay = .milliseconds(Int(delay * 1000))
             }

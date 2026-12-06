@@ -18,7 +18,8 @@ struct CategorySidebarSection: View {
                 // A tap on the row switches the filter; the trailing button offers the same management
                 // as the context menu, so it is findable without a long press or a secondary click.
                 FilterToggleRow(title: category.name, symbol: category.symbol,
-                                isOn: categories.filter.isOn(category.id), hasMenu: true) {
+                                isOn: categories.filter.isOn(category.id), isMarkedHidden: category.isHidden,
+                                hasMenu: true) {
                     categories.toggle(category)
                 } menu: {
                     Menu {
@@ -46,7 +47,7 @@ struct CategorySidebarSection: View {
             .onMove { categories.move(fromOffsets: $0, toOffset: $1) }
 
             FilterToggleRow(title: CategoryText.uncategorized, symbol: "tag.slash",
-                            isOn: categories.filter.showsUncategorized, hasMenu: false) {
+                            isOn: categories.filter.showsUncategorized, isMarkedHidden: false, hasMenu: false) {
                 categories.toggleUncategorized()
             } menu: {
                 EmptyView()
@@ -77,10 +78,13 @@ struct CategorySidebarSection: View {
 }
 
 extension CategorySidebarSection {
-    /// Rename, symbol, show only, show all, delete: on the row's menu button and its context menu.
+    /// Rename, symbol, hidden, show only, show all, delete: on the row's menu button and its context menu.
     @ViewBuilder func manageItems(_ category: Category) -> some View {
         Button("Přejmenovat…", systemImage: "pencil") { categories.beginEditing(category, focus: .name) }
         Button("Změnit symbol…", systemImage: "square.grid.2x2") { categories.beginEditing(category, focus: .symbol) }
+        // The same mark as the editor's switch; the menu shows it checked while the category is hidden.
+        Toggle("Skrytá", systemImage: category.isHidden ? "eye.slash" : "eye",
+               isOn: Binding(get: { category.isHidden }, set: { categories.setHidden(category, $0) }))
         Divider()
         Button("Zobrazit jen tuto") { categories.showOnly(category) }
         Button("Zobrazit všechny") { categories.showAll() }
@@ -107,13 +111,15 @@ struct AddRowLabel: View {
 }
 
 /// A filter row for a category or "Bez kategorie": checkbox in ink, symbol, the name in its own column,
-/// and the row's menu button. One layout and one type width for every row; a name wraps only between
-/// words, and condenses only when a single word is wider than its column. At accessibility sizes the menu button joins the
+/// a closed eye when the category is marked hidden, and the row's menu button. One layout and one type
+/// width for every row; a name wraps only between words, and condenses only when a single word is wider than its column. At accessibility sizes the menu button joins the
 /// checkbox's line and the name goes below it with the row's whole width.
 private struct FilterToggleRow<MenuButton: View>: View {
     let title: String
     let symbol: String
     let isOn: Bool
+    /// The category is marked hidden: a closed eye after the name, so it is told by symbol, not by tone.
+    let isMarkedHidden: Bool
     /// Whether the row has a menu button; rows without one keep the same columns.
     let hasMenu: Bool
     let action: () -> Void
@@ -134,6 +140,7 @@ private struct FilterToggleRow<MenuButton: View>: View {
                         HStack(spacing: 8) {
                             checkbox
                             symbolImage
+                            if isMarkedHidden { hiddenMark }
                         }
                         .frame(minHeight: 44, alignment: .leading)
                         name
@@ -143,6 +150,7 @@ private struct FilterToggleRow<MenuButton: View>: View {
                         checkbox
                         symbolImage.frame(width: symbolWidth)
                         name
+                        if isMarkedHidden { hiddenMark }
                         if hasMenu { Color.clear.frame(width: FilterRowMetrics.menuWidth - menuOverhang, height: 1) }
                     }
                 }
@@ -153,7 +161,8 @@ private struct FilterToggleRow<MenuButton: View>: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(title)
-        .accessibilityValue(isOn ? Text("zapnutá") : Text("vypnutá"))
+        .accessibilityValue(isMarkedHidden ? (isOn ? Text("zapnutá, skrytá") : Text("vypnutá, skrytá"))
+                                           : (isOn ? Text("zapnutá") : Text("vypnutá")))
         .accessibilityAddTraits(.isToggle)
         // Over the button rather than inside it, so each keeps its own tap.
         .overlay(alignment: large ? .topTrailing : .trailing) {
@@ -170,6 +179,14 @@ private struct FilterToggleRow<MenuButton: View>: View {
     private var name: some View {
         WholeWordText(title)
             .foregroundStyle(isOn ? Theme.ink : Theme.secondaryInk)
+    }
+
+    /// Secondary ink whether the row is on or off: it marks a property, not the filter.
+    private var hiddenMark: some View {
+        Image(systemName: "eye.slash")
+            .font(.subheadline)
+            .foregroundStyle(Theme.secondaryInk)
+            .accessibilityHidden(true)
     }
 
     private var symbolImage: some View {

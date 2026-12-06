@@ -32,8 +32,15 @@ struct CategoryChecklist: View {
                         .frame(width: symbolWidth)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(category.name)
-                            .fixedSize(horizontal: false, vertical: true)
+                        if category.isHidden {
+                            // Marked hidden: a closed eye after the name, read as "skrytá".
+                            Text("\(Text(category.name)) \(Text(Image(systemName: "eye.slash")).foregroundStyle(Theme.secondaryInk))")
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityLabel(Text("\(category.name), skrytá"))
+                        } else {
+                            Text(category.name)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         if inherited {
                             Text("z celé série")
                                 .font(.caption)

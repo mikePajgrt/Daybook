@@ -1,3 +1,4 @@
+import CoreData
 import DaybookCore
 import Foundation
 import SwiftData
@@ -48,6 +49,76 @@ import Testing
         #expect(found.name == "Schůzky" && found.symbol == "briefcase")
         #expect(throws: CategoryStoreError.invalidName([.duplicate])) { try store.renameCategory(category.id, to: "zdravi") }
         #expect(throws: CategoryStoreError.categoryNotFound) { try store.renameCategory(UUID(), to: "Nic") }
+    }
+
+    @Test func theHiddenMarkIsKeptAndReadBack() throws {
+        let container = try Self.container()
+        let store = try store(container)
+        let children = try store.createCategory(name: "Děti", symbol: "house")
+        let meetings = try store.createCategory(name: "Porady", symbol: "person.2")
+        #expect(!children.isHidden && !meetings.isHidden)
+        try store.setHidden(true, ofCategory: children.id)
+        let again = try self.store(container)
+        #expect(again.categories().map(\.isHidden) == [true, false])
+        try again.setHidden(false, ofCategory: children.id)
+        #expect(try self.store(container).categories().allSatisfy { !$0.isHidden })
+        #expect(throws: CategoryStoreError.categoryNotFound) { try store.setHidden(true, ofCategory: UUID()) }
+        // Renaming keeps the mark.
+        try store.setHidden(true, ofCategory: meetings.id)
+        try store.renameCategory(meetings.id, to: "Schůzky")
+        #expect(store.categories().first { $0.id == meetings.id }?.isHidden == true)
+    }
+
+    /// A store written before `isHidden` existed (the same entities without that attribute, written by
+    /// Core Data) opens with the current schema by lightweight migration and reads as not hidden.
+    @Test func aStoreFromBeforeTheHiddenMarkOpensWithEverythingVisible() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "DaybookMigration-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "Categories-local.store")
+
+        func attribute(_ name: String, _ type: NSAttributeType, optional: Bool = false) -> NSAttributeDescription {
+            let attribute = NSAttributeDescription()
+            attribute.name = name
+            attribute.attributeType = type
+            attribute.isOptional = optional
+            return attribute
+        }
+        let category = NSEntityDescription()
+        category.name = "CategoryRecord"
+        category.properties = [attribute("identifier", .UUIDAttributeType), attribute("name", .stringAttributeType),
+                               attribute("symbol", .stringAttributeType), attribute("order", .integer64AttributeType)]
+        let assignment = NSEntityDescription()
+        assignment.name = "CategoryAssignmentRecord"
+        assignment.properties = [attribute("categoryID", .UUIDAttributeType), attribute("externalID", .stringAttributeType),
+                                 attribute("occurrenceStart", .dateAttributeType, optional: true)]
+        let old = NSManagedObjectModel()
+        old.entities = [category, assignment]
+
+        let id = UUID()
+        do {
+            let coordinator = NSPersistentStoreCoordinator(managedObjectModel: old)
+            let persistent = try coordinator.addPersistentStore(type: .sqlite, at: url)
+            let context = NSManagedObjectContext(.mainQueue)
+            context.persistentStoreCoordinator = coordinator
+            let record = NSManagedObject(entity: category, insertInto: context)
+            record.setValue(id, forKey: "identifier")
+            record.setValue("Porady", forKey: "name")
+            record.setValue("person.2", forKey: "symbol")
+            record.setValue(0, forKey: "order")
+            try context.save()
+            try coordinator.remove(persistent)
+        }
+
+        let container = try ModelContainer(for: CategoryContainer.schema,
+                                           configurations: ModelConfiguration(schema: CategoryContainer.schema, url: url,
+                                                                              cloudKitDatabase: .none))
+        let store = try store(container)
+        #expect(store.categories() == [Category(id: id, name: "Porady", symbol: "person.2", order: 0)])
+        #expect(store.categories().first?.isHidden == false)
+        try store.setHidden(true, ofCategory: id)
+        #expect(try self.store(container).categories().first?.isHidden == true)
     }
 
     @Test func reorderPutsTheListedFirst() throws {

@@ -79,7 +79,9 @@ public enum WideBarLayout {
 
     /// The first arrangement that fits. The title comes first and never shrinks for the switcher; then
     /// the segmented switcher, then the menu with its chevron, then the menu alone.
-    public static func choose(titles: [String], filtering: Bool, railHidden: Bool, metrics m: WideBarMetrics) -> WideBarChoice {
+    /// `revealButton`: the eye that reveals hidden categories is in the trailing group too, as wide as the filter.
+    public static func choose(titles: [String], filtering: Bool, revealButton: Bool = false, railHidden: Bool,
+                              metrics m: WideBarMetrics) -> WideBarChoice {
         // Before the texts are measured, the last form, which is the shortest.
         let shortest = titles.allSatisfy({ m.width($0) != nil })
             ? titles.min { (m.width($0) ?? 0) < (m.width($1) ?? 0) } : titles.last
@@ -99,6 +101,7 @@ public enum WideBarLayout {
         let maxX = m.detailMinX + m.detailWidth
         let trailingStart = maxX - searchWithMargin * scale - plusWithSpacing * scale
             - (filtering ? filterInGroup * scale : 0)
+            - (revealButton ? filterInGroup * scale : 0)
         let middle = m.detailMinX + m.detailWidth / 2
         let roomEnd = trailingStart - trailingGap
         let forms: [(isMenu: Bool, chevron: Bool, width: Double)] = [

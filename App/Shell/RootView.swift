@@ -94,8 +94,16 @@ struct RootView: View {
                         navigationGroup(placement: .primaryAction)
                         #if os(iOS)
                         // The top bar already holds the calendars, the title and back / Today / forward.
-                        ToolbarItem(placement: .bottomBar) { modePicker(asMenu: false) }
+                        // At accessibility sizes the eye leaves no room for search and the plus beside the
+                        // segmented switcher, so the switcher gives way first, as on a tight iPad bar: the menu.
+                        ToolbarItem(placement: .bottomBar) {
+                            modePicker(asMenu: model.categoryModel.hasHidden && dynamicTypeSize.isAccessibilitySize)
+                        }
                         ToolbarSpacer(.flexible, placement: .bottomBar)
+                        // Down here, so the top bar keeps its room for the title.
+                        if model.categoryModel.hasHidden {
+                            ToolbarItem(placement: .bottomBar) { hiddenCategoriesButton }
+                        }
                         DefaultToolbarItem(kind: .search, placement: .bottomBar)
                         ToolbarItem(placement: .bottomBar) { newEventButton(iconOnly: true) }
                         #endif
@@ -205,7 +213,7 @@ struct RootView: View {
                     .navigationBarTitleDisplayMode(.inline)
                     #endif
                     // Left to right: back / Today / forward, the period, the view switcher in the middle,
-                    // then the new event, the filter count and search at the far right. While search
+                    // then the new event, the filter count, the hidden categories' eye and search. While search
                     // results are shown, the period controls would do nothing, so they go.
                     .toolbar {
                         #if os(iOS)
@@ -245,6 +253,9 @@ struct RootView: View {
                         if !model.hiddenNames.isEmpty {
                             ToolbarItem(placement: .primaryAction) { filterBadge }
                         }
+                        if model.categoryModel.hasHidden {
+                            ToolbarItem(placement: .primaryAction) { hiddenCategoriesButton }
+                        }
 
                         #else
                         if !isSearching {
@@ -258,6 +269,9 @@ struct RootView: View {
                         ToolbarItem(placement: .primaryAction) { newEventButton(iconOnly: false) }
                         if !model.hiddenNames.isEmpty {
                             ToolbarItem(placement: .primaryAction) { filterBadge }
+                        }
+                        if model.categoryModel.hasHidden {
+                            ToolbarItem(placement: .primaryAction) { hiddenCategoriesButton }
                         }
                         DefaultToolbarItem(kind: .search, placement: .primaryAction)
                         #endif
@@ -343,6 +357,20 @@ struct RootView: View {
         .accessibilityLabel(Text(hiddenSummarySpoken ?? ""))
         .accessibilityHint(Text("Otevře kalendáře a kategorie"))
         .help(Text(hiddenSummarySpoken ?? ""))
+    }
+
+    /// The eye, shown while some category is marked hidden: closed while their events are concealed, open
+    /// while it reveals them. VoiceOver hears what it is about and its state; the pointer, what a click does.
+    private var hiddenCategoriesButton: some View {
+        let revealed = model.revealsHiddenCategories
+        return Button { model.toggleHiddenCategories() } label: {
+            Label(revealed ? LocalizedStringKey("Skrýt skryté kategorie") : LocalizedStringKey("Zobrazit skryté kategorie"),
+                  systemImage: revealed ? "eye" : "eye.slash")
+        }
+        .accessibilityLabel(Text("Události skrytých kategorií"))
+        .accessibilityValue(revealed ? Text("zobrazené") : Text("skryté"))
+        .accessibilityHint(revealed ? Text("Skryje je") : Text("Zobrazí je"))
+        .help(revealed ? Text("Skrýt skryté kategorie (⇧⌘.)") : Text("Zobrazit skryté kategorie (⇧⌘.)"))
     }
 
     #if os(macOS)
@@ -482,7 +510,8 @@ struct RootView: View {
     /// The widest title, switcher, filter indicator and new-event button that fit in the bar together.
     private var regularBar: WideBarChoice {
         WideBarLayout.choose(titles: regularTitles, filtering: !model.hiddenNames.isEmpty,
-                                railHidden: columnVisibility == .detailOnly, metrics: bar)
+                             revealButton: model.categoryModel.hasHidden,
+                             railHidden: columnVisibility == .detailOnly, metrics: bar)
     }
 
     /// iPhone: the short title ("Út 17. listopadu", "Tue 17 November") when it fits between the calendars

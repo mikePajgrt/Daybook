@@ -9,12 +9,28 @@ public struct Category: Identifiable, Hashable, Sendable, Codable {
     public var symbol: String
     /// Position in the sidebar, ascending.
     public var order: Int
+    /// Marked hidden: its events leave the calendar views until the bar's eye reveals them (`HiddenCategories`).
+    /// Synced with the category; `false` for every category made before the flag existed.
+    public var isHidden: Bool
 
-    public init(id: UUID = UUID(), name: String, symbol: String, order: Int) {
+    public init(id: UUID = UUID(), name: String, symbol: String, order: Int, isHidden: Bool = false) {
         self.id = id
         self.name = name
         self.symbol = symbol
         self.order = order
+        self.isHidden = isHidden
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, name, symbol, order, isHidden }
+
+    /// Encoded categories from before the flag decode as not hidden.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        symbol = try container.decode(String.self, forKey: .symbol)
+        order = try container.decode(Int.self, forKey: .order)
+        isHidden = try container.decodeIfPresent(Bool.self, forKey: .isHidden) ?? false
     }
 }
 

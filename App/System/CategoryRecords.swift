@@ -15,15 +15,19 @@ final class CategoryRecord {
     var name: String = ""
     var symbol: String = CategorySymbols.fallback
     var order: Int = 0
+    /// Added after 0.2.5. Defaulted, so stores and synced records from before it read as not hidden
+    /// (a lightweight migration; CloudKit gets the new CD_isHidden field the same way).
+    var isHidden: Bool = false
 
     init(_ category: Category) {
         identifier = category.id
         name = category.name
         symbol = category.symbol
         order = category.order
+        isHidden = category.isHidden
     }
 
-    var value: Category { Category(id: identifier, name: name, symbol: symbol, order: order) }
+    var value: Category { Category(id: identifier, name: name, symbol: symbol, order: order, isHidden: isHidden) }
 }
 
 @Model

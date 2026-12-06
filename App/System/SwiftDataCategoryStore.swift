@@ -101,6 +101,12 @@ final class SwiftDataCategoryStore: CategoryStore {
         try save()
     }
 
+    func setHidden(_ isHidden: Bool, ofCategory id: UUID) throws {
+        let records = try records(of: id)
+        records.forEach { if $0.isHidden != isHidden { $0.isHidden = isHidden } }
+        try save()
+    }
+
     func reorderCategories(_ ids: [UUID]) throws {
         let orders = CategoryRules.reordered(categories(), first: ids)
         for record in categoryRecords() {

@@ -31,6 +31,16 @@
         }
       }
     },
+    "%@, skrytá": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, hidden"
+          }
+        }
+      }
+    },
     "%@ %@": {
       "localizations": {
         "en": {
@@ -1979,12 +1989,52 @@
         }
       }
     },
+    "Skryje je": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides them"
+          }
+        }
+      }
+    },
+    "Skrytá": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hidden"
+          }
+        }
+      }
+    },
     "Skryté: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Hidden: %@"
+          }
+        }
+      }
+    },
+    "Skrýt skryté kategorie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide hidden categories"
+          }
+        }
+      }
+    },
+    "Skrýt skryté kategorie (⇧⌘.)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide hidden categories (⇧⌘.)"
           }
         }
       }
@@ -2325,6 +2375,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The event disappears from every device that uses this calendar."
+          }
+        }
+      }
+    },
+    "Události s touto kategorií se v kalendáři nezobrazují. Ukážete je tlačítkem s okem v liště, hledání je najde vždy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Events with this category stay out of the calendar. Show them with the eye button in the toolbar; search always finds them."
+          }
+        }
+      }
+    },
+    "Události skrytých kategorií": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Events in hidden categories"
           }
         }
       }
@@ -2759,12 +2829,42 @@
         }
       }
     },
+    "Zobrazit skryté kategorie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show hidden categories"
+          }
+        }
+      }
+    },
+    "Zobrazit skryté kategorie (⇧⌘.)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show hidden categories (⇧⌘.)"
+          }
+        }
+      }
+    },
     "Zobrazit všechny": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Show all"
+          }
+        }
+      }
+    },
+    "Zobrazí je": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows them"
           }
         }
       }
@@ -2839,12 +2939,32 @@
         }
       }
     },
+    "skryté": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden"
+          }
+        }
+      }
+    },
     "vypnutá": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "off"
+          }
+        }
+      }
+    },
+    "vypnutá, skrytá": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "off, hidden"
           }
         }
       }
@@ -2879,12 +2999,32 @@
         }
       }
     },
+    "zapnutá, skrytá": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on, hidden"
+          }
+        }
+      }
+    },
     "zapnutý": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "on"
+          }
+        }
+      }
+    },
+    "zobrazené": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "shown"
           }
         }
       }

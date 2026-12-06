@@ -22,6 +22,8 @@ final class CategoryEditorModel: Identifiable {
     private let others: [Category]
     var name: String
     var symbol: String
+    /// "Skrytá": its events leave the calendar views until the bar's eye reveals them.
+    var isHidden: Bool
     var errorMessage: String?
 
     init(mode: Mode, others: [Category], focus: Focus = .name) {
@@ -31,11 +33,13 @@ final class CategoryEditorModel: Identifiable {
         switch mode {
         case .new:
             name = ""
+            isHidden = false
             symbol = CategorySymbols.offered.first { symbol in !others.contains { $0.symbol == symbol } }
                 ?? CategorySymbols.fallback
         case .edit(let category):
             name = category.name
             symbol = category.symbol
+            isHidden = category.isHidden
         }
     }
 
@@ -55,6 +59,7 @@ final class CategoryEditorModel: Identifiable {
         switch mode {
         case .new: return true
         case .edit(let category): return CategoryName.normalized(name) != category.name || symbol != category.symbol
+            || isHidden != category.isHidden
         }
     }
 

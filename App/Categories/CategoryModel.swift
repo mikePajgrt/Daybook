@@ -46,6 +46,9 @@ final class CategoryModel {
 
     var knownIDs: Set<UUID> { Set(categories.map(\.id)) }
 
+    /// Whether any category is marked hidden, so the bar offers its eye.
+    var hasHidden: Bool { categories.contains(where: \.isHidden) }
+
     /// An event's categories in sidebar order. Deleted or not-yet-synced categories are left out.
     func categories(for key: EventKey) -> [Category] {
         let ids = assignments.categoryIDs(for: key)
@@ -90,12 +93,14 @@ final class CategoryModel {
         do {
             switch editor.mode {
             case .new:
-                try store.createCategory(name: editor.name, symbol: editor.symbol)
+                let made = try store.createCategory(name: editor.name, symbol: editor.symbol)
+                if editor.isHidden { try store.setHidden(true, ofCategory: made.id) }
             case .edit(let category):
                 if CategoryName.normalized(editor.name) != category.name {
                     try store.renameCategory(category.id, to: editor.name)
                 }
                 if editor.symbol != category.symbol { try store.setSymbol(editor.symbol, ofCategory: category.id) }
+                if editor.isHidden != category.isHidden { try store.setHidden(editor.isHidden, ofCategory: category.id) }
             }
             changed()
             return true
@@ -103,6 +108,11 @@ final class CategoryModel {
             editor.errorMessage = CategoryText.message(for: error)
             return false
         }
+    }
+
+    /// Marks a category hidden or not, from its menu; its events leave or return with the filter's motion.
+    func setHidden(_ category: Category, _ isHidden: Bool) {
+        perform { try store.setHidden(isHidden, ofCategory: category.id) }
     }
 
     func delete(_ category: Category) {

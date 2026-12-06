@@ -6,7 +6,8 @@ import AppKit
 
 /// Menu commands, with their shortcuts shown in the menus (and offered to a hardware keyboard on iPad):
 /// ⌘N new event (replacing New Window), ⌘F search, ⌘1 day, ⌘2 week, ⌘3 month, ⌘T today,
-/// ⌘← and ⌘→ the previous and next period.
+/// ⌘← and ⌘→ the previous and next period, ⇧⌘. hidden categories' events shown or concealed (as ⇧⌘. shows
+/// hidden files in a Finder or Open panel; enabled only while some category is hidden).
 struct ViewCommands: Commands {
     let model: AppModel
 
@@ -43,6 +44,12 @@ struct ViewCommands: Commands {
             Button("Měsíc") { model.setMode(.month) }
                 .keyboardShortcut("3", modifiers: .command)
             Divider()
+            Button(hiddenCategoriesTitle) {
+                model.toggleHiddenCategories()
+            }
+            .keyboardShortcut(".", modifiers: [.command, .shift])
+            .disabled(!granted || !model.categoryModel.hasHidden)
+            Divider()
         }
         CommandMenu("Přejít") {
             Button("Dnes") { model.goToToday() }
@@ -52,6 +59,10 @@ struct ViewCommands: Commands {
             Button(next) { model.step(by: 1) }
                 .keyboardShortcut(.rightArrow, modifiers: .command)
         }
+    }
+
+    private var hiddenCategoriesTitle: LocalizedStringKey {
+        model.revealsHiddenCategories ? "Skrýt skryté kategorie" : "Zobrazit skryté kategorie"
     }
 
     private var previous: LocalizedStringKey {

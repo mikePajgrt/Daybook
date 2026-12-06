@@ -101,6 +101,9 @@ final class AppModel {
     private(set) var gridDays: [Date] = []
     private(set) var allDaySegments: [SpanSegment] = []
     private(set) var placements: [[TimedPlacement]] = []
+    /// The bar's eye is open: events of categories marked hidden show for now. App state only: never
+    /// remembered or synced, so every launch starts with them concealed.
+    private(set) var revealsHiddenCategories = false
     /// Bumped by every calendar or category switch. Under Reduce Motion the views crossfade on it.
     private(set) var filterRevision = 0
     /// The event editor on screen, if any. Its form state lives in the editor model.
@@ -161,6 +164,9 @@ final class AppModel {
     #if DEBUG
     /// Debug demo only: how long every read of events waits (`-demo-load-delay <seconds>`).
     var demoLoadDelay: Duration?
+
+    /// Debug demo only (`-demo-hidden-revealed`): starts with the eye open.
+    func demoRevealHiddenCategories() { revealsHiddenCategories = true }
     #endif
 
     /// Lays out the first period at once, loads its events, and keeps up with the database and the clock.
@@ -204,6 +210,8 @@ final class AppModel {
     /// meanwhile and the events fill in.
     func refresh() {
         update(\.access, to: store.access)
+        // The last hidden category was unmarked (here or on another device): the next one starts concealed.
+        if revealsHiddenCategories && !categoryModel.hasHidden { revealsHiddenCategories = false }
         update(\.calendars, to: access == .granted ? store.calendars() : [])
         let period = Period.interval(mode, containing: focusedDate, calendar: calendar)
         update(\.loadedInterval, to: period)
@@ -251,14 +259,28 @@ final class AppModel {
         let inside = cached.events.filter {
             ($0.start < interval.end && $0.end > interval.start) || ($0.start == $0.end && interval.contains($0.start))
         }.shown(hidingCanceled: hidesCanceled)
-        // Categories filter before any layout, so rows close up and grids re-lay-out.
-        return filter.visibleEvents(inside, categories: categoryModel.filter, assignments: categoryModel.assignments,
-                                    known: categoryModel.knownIDs)
+        // Categories filter before any layout, so rows close up and grids re-lay-out. Hidden categories
+        // conceal here, in the calendar views; search filters without them.
+        return filter.visibleEvents(inside, categories: categoryModel.filter, hidden: hiddenCategories,
+                                    assignments: categoryModel.assignments, known: categoryModel.knownIDs)
     }
 
-    /// Whether `event` passes the calendar and category filters and is not a hidden called-off meeting.
+    /// The categories marked hidden, and whether the bar's eye reveals them.
+    var hiddenCategories: HiddenCategories {
+        HiddenCategories(categoryModel.categories, isRevealed: revealsHiddenCategories)
+    }
+
+    /// The bar's eye: shows or conceals the events of hidden categories, with the filter's motion.
+    func toggleHiddenCategories() {
+        revealsHiddenCategories.toggle()
+        filterChanged()
+    }
+
+    /// Whether `event` passes the calendar and category filters, is not a hidden called-off meeting, and
+    /// no hidden category conceals it.
     func isVisible(_ event: EventInfo) -> Bool {
         !(hidesCanceled && event.isCanceled)
+            && !hiddenCategories.conceals(categoryIDs: categoryModel.assignments.categoryIDs(for: event.key))
             && filter.isVisible(event.calendarID)
             && (!categoryModel.filter.isFiltering
                 || categoryModel.filter.isVisible(categoryIDs: categoryModel.assignments.categoryIDs(for: event.key),

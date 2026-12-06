@@ -1,7 +1,7 @@
 import DaybookCore
 import SwiftUI
 
-/// Creates a category or changes its name and symbol. Says where categories are kept.
+/// Creates a category or changes its name, symbol and whether it is hidden. Says where categories are kept.
 struct CategoryEditorView: View {
     @Environment(CategoryModel.self) private var categories
     @Bindable var editor: CategoryEditorModel
@@ -39,6 +39,17 @@ struct CategoryEditorView: View {
                     Text("Symbol")
                 } footer: {
                     Text("Kategorie se rozlišují symbolem, ne barvou. Barvu mají kalendáře.")
+                }
+                .listRowBackground(Theme.ground)
+
+                Section {
+                    // The eye shows the state: open while the category's events show, closed while hidden.
+                    Toggle(isOn: $editor.isHidden) {
+                        Label("Skrytá", systemImage: editor.isHidden ? "eye.slash" : "eye")
+                    }
+                    .switchTint()
+                } footer: {
+                    Text("Události s touto kategorií se v kalendáři nezobrazují. Ukážete je tlačítkem s okem v liště, hledání je najde vždy.")
                 }
                 .listRowBackground(Theme.ground)
 
