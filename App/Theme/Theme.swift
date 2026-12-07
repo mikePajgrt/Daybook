@@ -104,7 +104,7 @@ enum Theme {
         ThemeColor { p, increased in p.line(color, increased: increased) }
     }
 
-    /// An event's title: in its category's colour when it has one (`Category.titleColor`), held at 4.5:1
+    /// An event's title: in its category's colour when it has one, held at 4.5:1
     /// (7:1 under Increased Contrast) on the ground and the weekend veil; otherwise ink. A passed event's
     /// title steps back: secondary ink, or the colour mixed toward the ground at the same strength.
     static func title(_ categoryColor: RGBA?, passed: Bool) -> ThemeColor {
@@ -112,13 +112,15 @@ enum Theme {
         return ThemeColor { p, increased in p.categoryTitleOnGround(categoryColor, passed: passed, increased: increased) }
     }
 
-    /// An event block's title, held against the block's own fill (normal or passed) for `calendarColor`.
-    static func blockTitle(_ categoryColor: RGBA?, calendarColor: RGBA, passed: Bool) -> ThemeColor {
+    /// An event block's title, held against the block's own fill (normal or passed) for `calendarColor`,
+    /// and, in a hatched block, against the `hatchColor` bands' fill too.
+    static func blockTitle(_ categoryColor: RGBA?, calendarColor: RGBA, hatchColor: RGBA? = nil, passed: Bool) -> ThemeColor {
         guard let categoryColor else { return passed ? blockSecondaryInk : ink }
         return ThemeColor { p, increased in
-            let fill = passed ? p.passedBlockFill(calendarColor, increased: increased)
-                              : p.blockFill(calendarColor, increased: increased)
-            return p.categoryTitle(categoryColor, on: fill, passed: passed, inBlock: true, increased: increased)
+            let fills = ([calendarColor] + (hatchColor.map { [$0] } ?? [])).map {
+                passed ? p.passedBlockFill($0, increased: increased) : p.blockFill($0, increased: increased)
+            }
+            return p.categoryTitle(categoryColor, onEach: fills, passed: passed, inBlock: true, increased: increased)
         }
     }
 

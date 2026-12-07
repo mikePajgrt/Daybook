@@ -1,8 +1,9 @@
 import Foundation
 
-/// Which categories events carry. A series assignment (no occurrence start) applies to every
-/// occurrence of the series and to a single event wherever it moves; an occurrence assignment
-/// applies to that occurrence only and adds to the series' categories.
+/// Which categories events carry, as stored. A series assignment (no occurrence start) applies to every
+/// occurrence of the series and to a single event wherever it moves; an occurrence assignment applies to
+/// that occurrence only. An event has one category (`categoryID(for:order:)`): stores written by 0.2.7
+/// and older, or a device still running it, may hold several, which are resolved on read, never deleted.
 /// Assignments of events that no longer exist stay: the event may come back after a sync.
 public struct CategoryAssignments: Equatable, Sendable {
     private var series: [String: Set<UUID>] = [:]
@@ -41,9 +42,42 @@ public struct CategoryAssignments: Equatable, Sendable {
 
     public var isEmpty: Bool { series.isEmpty && occurrences.isEmpty }
 
-    /// The categories of one event (one occurrence): its series' plus its own.
+    /// Every category stored for one event (one occurrence): its series' plus its own. Raw: readers use
+    /// `categoryID(for:order:)`.
     public func categoryIDs(for key: EventKey) -> Set<UUID> {
         (series[key.externalID] ?? []).union(occurrences[key] ?? [])
+    }
+
+    /// The one category of an event (one occurrence). The occurrence's own assignment overrides the
+    /// series'; where several are stored at one level (older data), the first in `order` wins, the
+    /// sidebar's order. Ids missing from `order` (deleted, not yet synced) count as none.
+    public func categoryID(for key: EventKey, order: [UUID]) -> UUID? {
+        if let own = occurrences[key], let id = order.first(where: own.contains) { return id }
+        guard let ids = series[key.externalID] else { return nil }
+        return order.first(where: ids.contains)
+    }
+
+    /// The changes that leave `key` with exactly `selection`: every other series category of the event
+    /// and every other category of this occurrence go, whatever older data stored; the chosen ones are added.
+    public func changes(to selection: CategorySelection, for key: EventKey) -> [CategoryChange] {
+        var result: [CategoryChange] = []
+        let storedSeries = seriesCategoryIDs(of: key.externalID)
+        let storedOccurrence = occurrenceCategoryIDs(of: key)
+        for id in storedSeries where id != selection.series {
+            result.append(CategoryChange(categoryID: id, assigned: false, scope: .series))
+        }
+        for id in storedOccurrence where id != selection.occurrence && !storedSeries.contains(id) {
+            result.append(CategoryChange(categoryID: id, assigned: false, scope: .occurrence))
+        }
+        let removals = result.sorted { $0.categoryID.uuidString < $1.categoryID.uuidString }
+        var additions: [CategoryChange] = []
+        if let id = selection.series, !storedSeries.contains(id) {
+            additions.append(CategoryChange(categoryID: id, assigned: true, scope: .series))
+        }
+        if let id = selection.occurrence, !storedOccurrence.contains(id) {
+            additions.append(CategoryChange(categoryID: id, assigned: true, scope: .occurrence))
+        }
+        return removals + additions
     }
 
     public func seriesCategoryIDs(of externalID: String) -> Set<UUID> { series[externalID] ?? [] }

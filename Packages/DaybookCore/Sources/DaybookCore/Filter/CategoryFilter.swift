@@ -2,8 +2,8 @@ import Foundation
 
 /// Which categories the user switched off, and whether events without a category show.
 /// Everything is on by default, so a new category never hides anything.
-/// An event shows when at least one of its categories is on, or when it has none and
-/// "Bez kategorie" is on. Categories that no longer exist count as none.
+/// An event shows when its category is on, or when it has none and "Bez kategorie" is on.
+/// Categories that no longer exist count as none.
 public struct CategoryFilter: Equatable, Sendable {
     public private(set) var hiddenIDs: Set<UUID>
     public private(set) var showsUncategorized: Bool
@@ -31,10 +31,11 @@ public struct CategoryFilter: Equatable, Sendable {
 
     public func isOn(_ id: UUID) -> Bool { !hiddenIDs.contains(id) }
 
-    public func isVisible(categoryIDs: Set<UUID>, known: Set<UUID>) -> Bool {
-        let present = categoryIDs.intersection(known)
-        if present.isEmpty { return showsUncategorized }
-        return !present.isSubset(of: hiddenIDs)
+    /// Whether an event whose category (resolved, see `CategoryAssignments.categoryID(for:order:)`) is
+    /// `categoryID` shows; `nil` for none.
+    public func isVisible(categoryID: UUID?) -> Bool {
+        guard let categoryID else { return showsUncategorized }
+        return isOn(categoryID)
     }
 
     public mutating func toggle(_ id: UUID) {
@@ -62,13 +63,14 @@ public struct CategoryFilter: Equatable, Sendable {
 }
 
 extension VisibilityFilter {
-    /// The events whose calendar is on and whose categories pass `categories`.
+    /// The events whose calendar is on and whose category passes `categories`. `order`: every category
+    /// id in sidebar order, for resolving older data with several.
     public func visibleEvents(_ events: [EventInfo], categories: CategoryFilter,
-                              assignments: CategoryAssignments, known: Set<UUID>) -> [EventInfo] {
+                              assignments: CategoryAssignments, order: [UUID]) -> [EventInfo] {
         events.filter { event in
             isVisible(event.calendarID)
                 && (!categories.isFiltering
-                    || categories.isVisible(categoryIDs: assignments.categoryIDs(for: event.key), known: known))
+                    || categories.isVisible(categoryID: assignments.categoryID(for: event.key, order: order)))
         }
     }
 }

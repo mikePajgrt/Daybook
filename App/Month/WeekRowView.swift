@@ -275,10 +275,12 @@ struct SpanView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let categories = categoryModel.categories(for: span.event.key)
+        let category = categoryModel.category(for: span.event.key)
         let passed = model.hasPassed(span.event)
         // Wholly passed: the line mixed halfway into the ground, opaque (full strength under Increased Contrast).
         let line = passed ? Theme.passedSpanLine(model.color(of: span.event.calendarID)) : color
+        // The shared line: the category's colour through the same rule as the calendar's.
+        let hatch = category?.hatchColor.map { passed ? Theme.passedSpanLine($0) : Theme.line($0) }
         let lead: CGFloat = span.continuesBefore ? 0 : 4
         let trail: CGFloat = span.continuesAfter ? 0 : 4
         let inset: CGFloat = compact ? 3 : 6
@@ -286,14 +288,14 @@ struct SpanView: View {
             // The line's start, lengthened by the label's slide so the line stays unbroken up to the label.
             UnevenRoundedRectangle(topLeadingRadius: lead, bottomLeadingRadius: lead,
                                    bottomTrailingRadius: 0, topTrailingRadius: 0)
-                .fill(line)
+                .linePaint(line, hatch: hatch)
                 .frame(width: (compact ? 6 : 10) + max(0, labelOffset), height: 8)
             Text(EventRowView.title(of: span.event))
                 .font(.caption2.weight(.semibold))
                 .fontWidth(compact ? .condensed : .standard)
                 .lineLimit(1)
-                .foregroundStyle(Theme.title(Category.titleColor(of: categories), passed: passed))
-                .withCategorySymbols(categories, spacing: 3)
+                .foregroundStyle(Theme.title(category?.color, passed: passed))
+                .withCategorySymbol(category, spacing: 3)
                 .font(.caption2)
                 .layoutPriority(1)
             if span.startColumn == span.endColumn && !span.continuesAfter {
@@ -301,7 +303,7 @@ struct SpanView: View {
             } else {
                 UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: 0,
                                        bottomTrailingRadius: trail, topTrailingRadius: trail)
-                    .fill(line)
+                    .linePaint(line, hatch: hatch)
                     .frame(height: 8)
                     .frame(maxWidth: .infinity)
             }
@@ -311,6 +313,6 @@ struct SpanView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EventText.spoken(span.event, calendar: model.calendar,
                                              calendarTitle: model.calendarInfo(span.event.calendarID)?.title,
-                                             categories: categories))
+                                             category: category))
     }
 }

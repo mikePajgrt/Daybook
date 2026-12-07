@@ -229,23 +229,21 @@ struct EventDetailView: View {
         .accessibilityLabel("Kalendář \(calendarInfo?.title ?? "")")
     }
 
-    /// The event's categories (symbol and name), and the checklist to change them. Categories are
-    /// Daybook's own data, so they can be changed on read-only calendars too.
+    /// The event's category (symbol and name), and the choice to change it. Categories are Daybook's
+    /// own data, so they can be changed on read-only calendars too.
     private var categorySection: some View {
-        let assigned = categories.categories(for: event.key)
+        let assigned = categories.category(for: event.key)
         return VStack(alignment: .leading, spacing: 8) {
             Text("Kategorie").font(.caption.weight(.semibold)).foregroundStyle(Theme.secondaryInk)
-            if assigned.isEmpty {
-                Text("Žádné").foregroundStyle(Theme.secondaryInk)
-            } else {
-                ForEach(assigned) { category in
-                    Label {
-                        Text(category.name)
-                    } icon: {
-                        Image(systemName: category.symbol)
-                            .foregroundStyle(Theme.categorySymbol(category, fallback: Theme.ink))
-                    }
+            if let category = assigned {
+                Label {
+                    Text(category.name)
+                } icon: {
+                    Image(systemName: category.symbol)
+                        .foregroundStyle(Theme.categorySymbol(category, fallback: Theme.ink))
                 }
+            } else {
+                Text(CategoryText.uncategorized).foregroundStyle(Theme.secondaryInk)
             }
             if categories.categories.isEmpty {
                 Text(whereToCreateCategories)
@@ -259,8 +257,7 @@ struct EventDetailView: View {
                                           scope: $categoryScope,
                                           selection: Binding(get: { categories.selection(for: event.key) },
                                                              set: { new in
-                                                                 let old = categories.selection(for: event.key)
-                                                                 if let problem = categories.apply(new, from: old, to: event.key) {
+                                                                 if let problem = categories.apply(new, to: event.key) {
                                                                      model.notice = Notice(title: String(localized: "Kategorie se nepodařilo změnit"),
                                                                                            message: problem)
                                                                  }
@@ -274,7 +271,7 @@ struct EventDetailView: View {
                     }
                     .padding(.top, 6)
                 } label: {
-                    Text(assigned.isEmpty ? "Přiřadit kategorie" : "Upravit kategorie")
+                    Text(assigned == nil ? "Přiřadit kategorii" : "Změnit kategorii")
                         .foregroundStyle(Theme.ink)
                 }
                 .themeTint(Theme.controlInk)

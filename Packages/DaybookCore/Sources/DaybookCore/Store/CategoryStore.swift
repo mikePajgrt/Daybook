@@ -39,6 +39,10 @@ public protocol CategoryStore: AnyObject {
     func setHidden(_ isHidden: Bool, ofCategory id: UUID) throws
     /// Gives the category a colour for its events' titles, or none (`nil`).
     func setColor(_ color: RGBA?, ofCategory id: UUID) throws
+    /// Whether the category's colour is hatched into its events' lines and fills (`Category.overridesCalendarColor`).
+    func setOverridesCalendarColor(_ overrides: Bool, ofCategory id: UUID) throws
+    /// The category's title prefixes, stored normalised (`CategoryPrefixes.normalized`).
+    func setPrefixes(_ prefixes: [String], ofCategory id: UUID) throws
     /// Puts the listed categories first, in that order; the rest keep their order after them.
     func reorderCategories(_ ids: [UUID]) throws
     /// Deletes a category and every assignment of it.
@@ -60,10 +64,11 @@ extension CategoryStore {
         }
     }
 
-    /// The categories of one event, in sidebar order.
-    public func categories(for key: EventKey) -> [Category] {
-        let ids = assignments().categoryIDs(for: key)
-        return categories().filter { ids.contains($0.id) }
+    /// The one category of an event (see `CategoryAssignments.categoryID(for:order:)`).
+    public func category(for key: EventKey) -> Category? {
+        let all = categories()
+        guard let id = assignments().categoryID(for: key, order: all.map(\.id)) else { return nil }
+        return all.first { $0.id == id }
     }
 }
 

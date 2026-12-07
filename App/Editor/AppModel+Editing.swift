@@ -83,6 +83,11 @@ extension AppModel {
     @discardableResult
     func save(_ editor: EventEditorModel, span: EditSpan = .thisEvent) -> EventInfo? {
         do {
+            // A title prefix fills in a category the event does not have, for a new event or a new title.
+            let prefixCategory = CategoryPrefixes.autoCategory(
+                title: editor.draft.title, previousTitle: editor.original?.title, isNew: editor.original == nil,
+                current: editor.categorySelection.category, clearedByUser: editor.clearedCategory,
+                among: categoryModel.categories)
             let saved: EventInfo
             if let original = editor.original, !editor.draftChanged {
                 // Only the categories changed: the event itself is not written.
@@ -112,10 +117,14 @@ extension AppModel {
             }
             defaults.set(editor.draft.calendarID, forKey: Self.lastCalendarKey)
             editor.didSave(as: saved)
+            if let prefixCategory {
+                // A title changed for one occurrence only gives the category to that occurrence only.
+                let oneOccurrence = editor.original?.isRecurring == true && span == .thisEvent
+                editor.categorySelection.choose(prefixCategory, scope: oneOccurrence ? .occurrence : editor.categoryScope)
+            }
             if editor.categoriesChanged {
                 // Categories are Daybook's own data, written after the event so a new event has its key.
-                if let problem = categoryModel.apply(editor.categorySelection, from: editor.savedCategorySelection,
-                                                     to: saved.key) {
+                if let problem = categoryModel.apply(editor.categorySelection, to: saved.key) {
                     editor.errorMessage = String(localized: "Událost se uložila, ale kategorie ne. \(problem)")
                     reload()
                     return nil

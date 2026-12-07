@@ -33,9 +33,9 @@ enum EventText {
 
     // MARK: VoiceOver
 
-    /// What VoiceOver says for an event wherever it is drawn: time, title, calendar, categories.
-    /// "13:00 až 14:30, Návrh API, kalendář Práce, kategorie Porady a Soustředěná práce".
-    static func spoken(_ event: EventInfo, calendar: Calendar, calendarTitle: String?, categories: [Category]) -> String {
+    /// What VoiceOver says for an event wherever it is drawn: time, title, calendar, category.
+    /// "13:00 až 14:30, Návrh API, kalendář Práce, kategorie Porady".
+    static func spoken(_ event: EventInfo, calendar: Calendar, calendarTitle: String?, category: Category?) -> String {
         var parts: [String] = []
         if event.isAllDay {
             parts.append(String(localized: "celý den"))
@@ -44,7 +44,7 @@ enum EventText {
         }
         parts.append(EventRowView.title(of: event))
         if let calendarTitle { parts.append(String(localized: "kalendář \(calendarTitle)")) }
-        if let spoken = CategoryText.spoken(categories) { parts.append(spoken) }
+        if let category { parts.append(CategoryText.spoken(category)) }
         return parts.joined(separator: ", ")
     }
 

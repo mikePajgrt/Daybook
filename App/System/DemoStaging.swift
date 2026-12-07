@@ -8,11 +8,14 @@ import Foundation
 ///   -demo-detail-readonly  the detail of the public holiday (read-only calendar)
 ///   -demo-delete           the detail of the weekly series on the 16th, asking what to delete
 ///   -demo-editor-new       the editor for a new event
+///   -demo-editor-new-title <title>  with -demo-editor-new: that title typed, then Uložit (title prefixes run)
 ///   -demo-editor-edit      the editor for the weekly series' occurrence on the 16th
 ///   -demo-new-calendar     the new-calendar sheet (iPhone: with -demo-calendars)
 ///   -demo-calendar-color   the colour sheet for "Osobní"
 ///   -demo-categories       iPhone: the calendars sheet, full height, scrolled to the categories
 ///   -demo-category-editor  the sheet editing the category "Děti"
+///   -demo-category-editor-name <name>  with -demo-category-editor: that category instead, scrolled to its colour
+///   -demo-category-prefixes <text>     with -demo-category-editor: that typed into "Automatické zařazení"
 ///   -demo-category-delete  the question before deleting the category "Porady"
 ///   -demo-editor-categories  the event editor on the series' occurrence, its categories page open
 ///   -demo-detail-categories  the detail of the read-only "Odstávka DB", categories open for editing
@@ -116,7 +119,13 @@ extension AppModel {
         if stagedScreens.contains("search-none") { search.query = "kokos" }
         if stagedScreens.contains("search-hidden") { search.includesHidden = true }
         if !stagedScreens.isDisjoint(with: ["search", "search-empty", "search-none"]) { search.wantsFocus = true }
-        if stagedScreens.contains("editor-new") { beginNewEvent() }
+        if stagedScreens.contains("editor-new") {
+            beginNewEvent()
+            if let title = DemoStaging.value(after: "-demo-editor-new-title"), let editor {
+                editor.draft.title = title
+                if save(editor) != nil { self.editor = nil }
+            }
+        }
         if stagedScreens.contains("editor-allday") {
             beginNewEvent()
             editor?.isAllDay = true
@@ -152,8 +161,14 @@ extension AppModel {
         guard !stagedScreens.isDisjoint(with: ["category-editor", "category-delete", "category-error"]) else { return }
         try? await Task.sleep(for: .milliseconds(900))
         let all = categoryModel.categories
-        if stagedScreens.contains("category-editor"), let children = all.first(where: { $0.id == DemoData.childrenCategoryID }) {
-            categoryModel.beginEditing(children)
+        if stagedScreens.contains("category-editor") {
+            if let name = DemoStaging.value(after: "-demo-category-editor-name"),
+               let named = all.first(where: { $0.name == name }) {
+                categoryModel.beginEditing(named, focus: .color)
+                if let typed = DemoStaging.value(after: "-demo-category-prefixes") { categoryModel.editor?.prefixesText = typed }
+            } else if let children = all.first(where: { $0.id == DemoData.childrenCategoryID }) {
+                categoryModel.beginEditing(children)
+            }
         }
         if stagedScreens.contains("category-delete"), let meetings = all.first(where: { $0.id == DemoData.meetingsCategoryID }) {
             categoryModel.pendingDelete = meetings

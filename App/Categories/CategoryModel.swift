@@ -45,19 +45,21 @@ final class CategoryModel {
     }
 
     var knownIDs: Set<UUID> { Set(categories.map(\.id)) }
+    /// Every category id in sidebar order: resolves older data that stored several categories on one event.
+    var order: [UUID] { categories.map(\.id) }
 
     /// Whether any category is marked hidden, so the bar offers its eye.
     var hasHidden: Bool { categories.contains(where: \.isHidden) }
 
-    /// An event's categories in sidebar order. Deleted or not-yet-synced categories are left out.
-    func categories(for key: EventKey) -> [Category] {
-        let ids = assignments.categoryIDs(for: key)
-        guard !ids.isEmpty else { return [] }
-        return categories.filter { ids.contains($0.id) }
+    /// An event's one category (`CategoryAssignments.categoryID(for:order:)`): every view reads it here and
+    /// never sees the stored list. Deleted or not-yet-synced categories count as none.
+    func category(for key: EventKey) -> Category? {
+        guard let id = assignments.categoryID(for: key, order: order) else { return nil }
+        return categories.first { $0.id == id }
     }
 
     func selection(for key: EventKey) -> CategorySelection {
-        CategorySelection(assignments: assignments, key: key)
+        CategorySelection(assignments: assignments, key: key, order: order)
     }
 
     /// How many events lose `category` when it is deleted (a series counts once).
@@ -96,6 +98,8 @@ final class CategoryModel {
                 let made = try store.createCategory(name: editor.name, symbol: editor.symbol)
                 if editor.isHidden { try store.setHidden(true, ofCategory: made.id) }
                 if let color = editor.color { try store.setColor(color, ofCategory: made.id) }
+                if editor.overridesCalendarColor { try store.setOverridesCalendarColor(true, ofCategory: made.id) }
+                if !editor.prefixes.isEmpty { try store.setPrefixes(editor.prefixes, ofCategory: made.id) }
             case .edit(let category):
                 if CategoryName.normalized(editor.name) != category.name {
                     try store.renameCategory(category.id, to: editor.name)
@@ -103,6 +107,10 @@ final class CategoryModel {
                 if editor.symbol != category.symbol { try store.setSymbol(editor.symbol, ofCategory: category.id) }
                 if editor.isHidden != category.isHidden { try store.setHidden(editor.isHidden, ofCategory: category.id) }
                 if editor.color != category.color { try store.setColor(editor.color, ofCategory: category.id) }
+                if editor.overridesCalendarColor != category.overridesCalendarColor {
+                    try store.setOverridesCalendarColor(editor.overridesCalendarColor, ofCategory: category.id)
+                }
+                if editor.prefixes != category.prefixes { try store.setPrefixes(editor.prefixes, ofCategory: category.id) }
             }
             changed()
             return true
@@ -130,21 +138,20 @@ final class CategoryModel {
 
     // MARK: Assigning
 
-    /// Switches one category on or off for an event, from a menu or the detail.
-    func set(_ category: Category, on: Bool, for key: EventKey, scope: CategoryScope) {
-        perform {
-            if on {
-                try store.assign(category.id, to: key, scope: scope)
-            } else {
-                try store.unassign(category.id, from: key, scope: scope)
-            }
+    /// Gives an event `category` (`nil`: none) in `scope`, from a menu.
+    func choose(_ category: Category?, for key: EventKey, scope: CategoryScope) {
+        var selection = selection(for: key)
+        selection.choose(category?.id, scope: scope)
+        if let problem = apply(selection, to: key) {
+            onNotice?(Notice(title: String(localized: "Kategorii se nepodařilo změnit"), message: problem))
         }
     }
 
-    /// Writes what an editor changed. Returns the error text, or `nil` when it worked.
-    func apply(_ selection: CategorySelection, from old: CategorySelection, to key: EventKey) -> String? {
+    /// Writes an event's category: its stored assignments become exactly `selection`, replacing any
+    /// others older data held. Returns the error text, or `nil` when it worked.
+    func apply(_ selection: CategorySelection, to key: EventKey) -> String? {
         do {
-            for change in selection.changes(from: old) {
+            for change in assignments.changes(to: selection, for: key) {
                 if change.assigned {
                     try store.assign(change.categoryID, to: key, scope: change.scope)
                 } else {

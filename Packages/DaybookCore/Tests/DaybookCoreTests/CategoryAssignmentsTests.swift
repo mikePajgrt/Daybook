@@ -6,6 +6,7 @@ import Testing
     let meeting = UUID()
     let focus = UUID()
     let health = UUID()
+    let travel = UUID()
     let monday = TestCalendar.date(2026, 11, 16, 8, 30)
     let nextMonday = TestCalendar.date(2026, 11, 23, 8, 30)
 
@@ -94,63 +95,89 @@ import Testing
         #expect(CategoryAssignments(assignments.all) == assignments)
     }
 
-    // MARK: Selection
+    // MARK: One category per event
 
-    @Test func selectionReadsSeriesAndOccurrence() {
+    @Test func anOccurrenceCategoryOverridesTheSeries() {
         var assignments = CategoryAssignments()
         assignments.assign(meeting, to: first, scope: .series)
         assignments.assign(focus, to: first, scope: .occurrence)
-        let selection = CategorySelection(assignments: assignments, key: first)
-        #expect(selection.series == [meeting])
-        #expect(selection.occurrence == [focus])
-        #expect(selection.isOn(meeting, scope: .series) && !selection.isOn(focus, scope: .series))
-        #expect(selection.isOn(meeting, scope: .occurrence) && selection.isOn(focus, scope: .occurrence))
-        #expect(selection.isInherited(meeting, scope: .occurrence))
-        #expect(!selection.isInherited(meeting, scope: .series))
-        #expect(selection.all == [meeting, focus])
+        let order = [meeting, focus, health]
+        #expect(assignments.categoryID(for: first, order: order) == focus)
+        #expect(assignments.categoryID(for: second, order: order) == meeting)
     }
 
-    @Test func togglingInOccurrenceScopeCannotRemoveASeriesCategory() {
-        var selection = CategorySelection(series: [meeting], occurrence: [])
-        selection.toggle(meeting, scope: .occurrence)
-        #expect(selection.series == [meeting] && selection.occurrence.isEmpty)
-        selection.toggle(focus, scope: .occurrence)
-        #expect(selection.occurrence == [focus])
-        selection.toggle(focus, scope: .occurrence)
-        #expect(selection.occurrence.isEmpty)
-    }
-
-    @Test func togglingInSeriesScopeAbsorbsTheOccurrence() {
-        var selection = CategorySelection(series: [], occurrence: [focus])
-        selection.toggle(focus, scope: .series)
-        #expect(selection.series == [focus] && selection.occurrence.isEmpty)
-        selection.toggle(focus, scope: .series)
-        #expect(selection.series.isEmpty && selection.occurrence.isEmpty)
-    }
-
-    @Test func changesListExactlyTheDifferences() {
-        let old = CategorySelection(series: [meeting], occurrence: [focus])
-        var new = old
-        new.toggle(meeting, scope: .series)
-        new.toggle(health, scope: .series)
-        new.toggle(focus, scope: .occurrence)
-        let changes = Set(new.changes(from: old))
-        #expect(changes == [
-            CategoryChange(categoryID: meeting, assigned: false, scope: .series),
-            CategoryChange(categoryID: health, assigned: true, scope: .series),
-            CategoryChange(categoryID: focus, assigned: false, scope: .occurrence)
+    /// Older data with several categories at one level: the first in sidebar order, nothing deleted.
+    @Test func severalStoredCategoriesResolveToTheFirstInSidebarOrder() {
+        let assignments = CategoryAssignments([
+            CategoryAssignment(categoryID: health, externalID: "series", occurrenceStart: nil),
+            CategoryAssignment(categoryID: focus, externalID: "series", occurrenceStart: nil)
         ])
-        #expect(old.changes(from: old).isEmpty)
+        #expect(assignments.categoryID(for: first, order: [meeting, focus, health]) == focus)
+        #expect(assignments.categoryID(for: first, order: [health, focus]) == health)
+        // A category missing from the order (deleted, not yet synced) counts as none.
+        #expect(assignments.categoryID(for: first, order: [meeting]) == nil)
+        #expect(assignments.all.count == 2)
+        #expect(CategorySelection(assignments: assignments, key: first, order: [meeting, focus, health])
+                == CategorySelection(series: focus))
     }
 
-    @Test func applyingChangesReachesTheSelection() {
+    @Test func choosingForTheSeriesClearsThisOccurrencesOwn() {
+        var selection = CategorySelection(series: meeting, occurrence: focus)
+        #expect(selection.category == focus)
+        selection.choose(health, scope: .series)
+        #expect(selection == CategorySelection(series: health))
+        selection.toggle(health, scope: .series)
+        #expect(selection.category == nil)
+    }
+
+    @Test func anOccurrenceFallsBackToTheSeriesCategory() {
+        var selection = CategorySelection(series: meeting)
+        #expect(selection.isInherited(meeting, scope: .occurrence))
+        #expect(selection.chosen(scope: .occurrence) == meeting)
+        selection.toggle(meeting, scope: .occurrence)
+        #expect(selection == CategorySelection(series: meeting))
+        selection.toggle(focus, scope: .occurrence)
+        #expect(selection.category == focus && selection.series == meeting)
+        selection.toggle(focus, scope: .occurrence)
+        #expect(selection.category == meeting)
+        selection.choose(focus, scope: .occurrence)
+        selection.choose(meeting, scope: .occurrence)
+        #expect(selection.occurrence == nil)
+        #expect(CategorySelection(series: meeting, occurrence: meeting).occurrence == nil)
+    }
+
+    /// Writing a choice replaces everything older data stored for the event at both levels.
+    @Test func writingAChoiceReplacesEveryStoredCategory() {
+        var assignments = CategoryAssignments([
+            CategoryAssignment(categoryID: meeting, externalID: "series", occurrenceStart: nil),
+            CategoryAssignment(categoryID: health, externalID: "series", occurrenceStart: nil),
+            CategoryAssignment(categoryID: focus, externalID: "series", occurrenceStart: monday),
+            CategoryAssignment(categoryID: travel, externalID: "series", occurrenceStart: nextMonday)
+        ])
+        let order = [meeting, focus, health, travel]
+        let chosen = CategorySelection(series: focus)
+        for change in assignments.changes(to: chosen, for: first) { assignments.apply(change, to: first) }
+        #expect(assignments.seriesCategoryIDs(of: "series") == [focus])
+        #expect(assignments.occurrenceCategoryIDs(of: first).isEmpty)
+        #expect(assignments.categoryID(for: first, order: order) == focus)
+        // Another occurrence's own choice stays (unless it is a category the series write itself adds or removes,
+        // which `unassign`/`assign` at series scope clear from every occurrence, as before).
+        #expect(assignments.categoryID(for: second, order: order) == travel)
+        #expect(assignments.changes(to: chosen, for: first).isEmpty)
+        // None: nothing stays.
+        for change in assignments.changes(to: CategorySelection(), for: first) { assignments.apply(change, to: first) }
+        #expect(assignments.categoryID(for: first, order: order) == nil)
+    }
+
+    @Test func writingAnOccurrenceChoiceKeepsTheSeries() {
         var assignments = CategoryAssignments()
         assignments.assign(meeting, to: first, scope: .series)
-        let old = CategorySelection(assignments: assignments, key: first)
-        var new = old
-        new.toggle(focus, scope: .occurrence)
-        new.toggle(meeting, scope: .series)
-        for change in new.changes(from: old) { assignments.apply(change, to: first) }
-        #expect(CategorySelection(assignments: assignments, key: first) == new)
+        let order = [meeting, focus, health]
+        var selection = CategorySelection(assignments: assignments, key: first, order: order)
+        selection.choose(focus, scope: .occurrence)
+        for change in assignments.changes(to: selection, for: first) { assignments.apply(change, to: first) }
+        #expect(assignments.categoryID(for: first, order: order) == focus)
+        #expect(assignments.categoryID(for: second, order: order) == meeting)
+        #expect(CategorySelection(assignments: assignments, key: first, order: order) == selection)
     }
 }

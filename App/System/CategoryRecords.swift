@@ -21,6 +21,12 @@ final class CategoryRecord {
     /// Added after 0.2.6: the colour of its events' titles as "#rrggbb", `nil` for none. Optional, so
     /// stores and synced records from before it read as without a colour (CloudKit: CD_colorHex).
     var colorHex: String? = nil
+    /// Added after 0.2.7: its colour is hatched into its events' lines and fills. Defaulted, so stores and
+    /// synced records from before it read as not overriding (CloudKit: CD_overridesCalendarColor).
+    var overridesCalendarColor: Bool = false
+    /// Added after 0.2.7: its title prefixes, normalised and joined by ";" (`CategoryPrefixes.stored`).
+    /// Defaulted, so stores and synced records from before it read as without any (CloudKit: CD_prefixes).
+    var prefixes: String = ""
 
     init(_ category: Category) {
         identifier = category.id
@@ -29,11 +35,14 @@ final class CategoryRecord {
         order = category.order
         isHidden = category.isHidden
         colorHex = category.color?.hexString
+        overridesCalendarColor = category.overridesCalendarColor
+        prefixes = CategoryPrefixes.stored(category.prefixes)
     }
 
     var value: Category {
         Category(id: identifier, name: name, symbol: symbol, order: order, isHidden: isHidden,
-                 color: colorHex.flatMap(RGBA.init(hexString:)))
+                 color: colorHex.flatMap(RGBA.init(hexString:)), overridesCalendarColor: overridesCalendarColor,
+                 prefixes: CategoryPrefixes.normalized(prefixes))
     }
 }
 

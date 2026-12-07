@@ -65,20 +65,21 @@ struct AgendaView: View {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(events) { event in
                     let passed = model.hasPassed(event)
-                    let categories = categoryModel.categories(for: event.key)
+                    let category = categoryModel.category(for: event.key)
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        StationMark(color: color(event.calendarID), passed: passed)
+                        StationMark(color: color(event.calendarID), hatch: category?.hatchColor.map(Theme.line),
+                                    passed: passed)
                             .frame(height: 14)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(EventRowView.title(of: event))
                                 .font(.body)
-                                .foregroundStyle(Theme.title(Category.titleColor(of: categories), passed: passed))
+                                .foregroundStyle(Theme.title(category?.color, passed: passed))
                             Text(when(event, on: day))
                                 .font(.caption)
                                 .foregroundStyle(Theme.secondaryInk)
                                 .monospacedDigit()
-                            if !categories.isEmpty {
-                                CategorySymbolsView.names(categories)
+                            if let category {
+                                CategorySymbolsView.name(category)
                                     .font(.caption)
                                     .foregroundStyle(Theme.secondaryInk)
                             }
@@ -87,7 +88,7 @@ struct AgendaView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(EventText.spoken(event, calendar: model.calendar,
                                                          calendarTitle: model.calendarInfo(event.calendarID)?.title,
-                                                         categories: categories))
+                                                         category: category))
                     .opensEventDetail(event)
                 }
             }

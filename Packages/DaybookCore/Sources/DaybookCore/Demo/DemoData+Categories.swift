@@ -5,13 +5,15 @@ import Foundation
 /// Demo categories and their assignments. Synthetic, deterministic.
 extension DemoData {
     /// Děti, Cestování and Zdraví have colours (presets violet, teal, pink); Porady and Soustředěná práce
-    /// have none, so the month shows titles in both.
+    /// have none, so the month shows titles in both. Děti also overrides its calendars' colour, so its
+    /// span, rows and blocks show the hatched line beside plain ones, and has the prefixes "Kuba:" and "Ema:".
     public static let categories: [Category] = [
         Category(id: uuid("00000000-0000-4000-8000-000000000001"), name: "Porady", symbol: "person.2", order: 0),
         Category(id: uuid("00000000-0000-4000-8000-000000000002"), name: "Soustředěná práce",
                  symbol: "scope", order: 1),
         Category(id: uuid("00000000-0000-4000-8000-000000000003"), name: "Děti",
-                 symbol: "figure.and.child.holdinghands", order: 2, color: Palette.calendarPresets[6]),
+                 symbol: "figure.and.child.holdinghands", order: 2, color: Palette.calendarPresets[6],
+                 overridesCalendarColor: true, prefixes: ["Kuba:", "Ema:"]),
         Category(id: uuid("00000000-0000-4000-8000-000000000004"), name: "Cestování", symbol: "airplane", order: 3,
                  color: Palette.calendarPresets[4]),
         Category(id: uuid("00000000-0000-4000-8000-000000000005"), name: "Zdraví", symbol: "heart", order: 4,
@@ -35,12 +37,12 @@ extension DemoData {
         ("Ema: plavání", 2), ("Kuba: florbal", 2), ("Kino s dětmi", 2), ("Třídní schůzky", 2),
         ("Očkování Ema", 2), ("Hlídání Emy", 2),
         ("Lisabon", 3), ("WebExpo", 3),
-        ("Běh Stromovka", 4), ("Zubař", 4), ("Fyzio", 4), ("Očkování Ema", 4), ("Squash", 4)
+        ("Běh Stromovka", 4), ("Zubař", 4), ("Fyzio", 4), ("Squash", 4)
     ]
 
-    /// Assignments for the demo month: by title, "Návrh API" with two categories, the weekly series
-    /// with Porady on the whole series and Soustředěná práce on its third occurrence only, and a
-    /// read-only event with a category. Events not listed have none.
+    /// Assignments for the demo month: by title, "Návrh API", the weekly series with Porady on the whole
+    /// series and Soustředěná práce on its third occurrence only (which overrides it there), and a
+    /// read-only event with a category. One category per event; events not listed have none.
     public static func categoryAssignments(month: Date, calendar: Calendar) -> [CategoryAssignment] {
         var result: [CategoryAssignment] = []
         func add(_ category: Int, _ externalID: String, at start: Date? = nil) {
@@ -51,7 +53,6 @@ extension DemoData {
             for pick in byTitle where pick.title == event.title { add(pick.category, event.key.externalID) }
         }
         add(0, detailedEventID)
-        add(1, detailedEventID)
         add(1, readOnlyCategorizedEventID)
         add(0, seriesID)
         if let monthStart = calendar.dateInterval(of: .month, for: month)?.start {

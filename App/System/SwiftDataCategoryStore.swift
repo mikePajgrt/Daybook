@@ -114,6 +114,19 @@ final class SwiftDataCategoryStore: CategoryStore {
         try save()
     }
 
+    func setOverridesCalendarColor(_ overrides: Bool, ofCategory id: UUID) throws {
+        let records = try records(of: id)
+        records.forEach { if $0.overridesCalendarColor != overrides { $0.overridesCalendarColor = overrides } }
+        try save()
+    }
+
+    func setPrefixes(_ prefixes: [String], ofCategory id: UUID) throws {
+        let records = try records(of: id)
+        let stored = CategoryPrefixes.stored(prefixes)
+        records.forEach { if $0.prefixes != stored { $0.prefixes = stored } }
+        try save()
+    }
+
     func reorderCategories(_ ids: [UUID]) throws {
         let orders = CategoryRules.reordered(categories(), first: ids)
         for record in categoryRecords() {

@@ -1,8 +1,9 @@
 import DaybookCore
 import SwiftUI
 
-/// Category toggles for an event's context menu. For an occurrence of a recurring event,
-/// one submenu for the whole series and one for this occurrence only.
+/// The event's category as a choice in its context menu: "Bez kategorie", then every category, the chosen
+/// one checked. For an occurrence of a recurring event, one submenu for the whole series and one for this
+/// occurrence only.
 struct EventCategoryMenu: View {
     @Environment(CategoryModel.self) private var categories
     let event: EventInfo
@@ -12,21 +13,29 @@ struct EventCategoryMenu: View {
             Button("Kategorie: zatím žádné", systemImage: "tag") {}
                 .disabled(true)
         } else if event.isRecurring {
-            Menu("Kategorie celé série", systemImage: "tag") { toggles(.series) }
-            Menu("Kategorie jen této události", systemImage: "tag") { toggles(.occurrence) }
+            Menu("Kategorie celé série", systemImage: "tag") { choices(.series) }
+            Menu("Kategorie jen této události", systemImage: "tag") { choices(.occurrence) }
         } else {
-            Menu("Kategorie", systemImage: "tag") { toggles(.series) }
+            Menu("Kategorie", systemImage: "tag") { choices(.series) }
         }
     }
 
-    @ViewBuilder private func toggles(_ scope: CategoryScope) -> some View {
+    @ViewBuilder private func choices(_ scope: CategoryScope) -> some View {
         let selection = categories.selection(for: event.key)
-        ForEach(categories.categories) { category in
-            Toggle(isOn: Binding(get: { selection.isOn(category.id, scope: scope) },
-                                 set: { categories.set(category, on: $0, for: event.key, scope: scope) })) {
-                Label(category.name, systemImage: category.symbol)
+        let chosen = selection.chosen(scope: scope)
+        Picker(selection: Binding(get: { chosen },
+                                  set: { id in categories.choose(categories.categories.first { $0.id == id },
+                                                                 for: event.key, scope: scope) })) {
+            // For one occurrence "none" falls back to the series' category, so it is offered only when there is none.
+            if scope == .series || selection.series == nil {
+                Label(CategoryText.uncategorized, systemImage: "tag.slash").tag(UUID?.none)
             }
-            .disabled(selection.isInherited(category.id, scope: scope))
+            ForEach(categories.categories) { category in
+                Label(category.name, systemImage: category.symbol).tag(UUID?.some(category.id))
+            }
+        } label: {
+            EmptyView()
         }
+        .pickerStyle(.inline)
     }
 }

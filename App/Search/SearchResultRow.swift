@@ -12,15 +12,16 @@ struct SearchResultRow: View {
 
     var body: some View {
         let info = model.calendarInfo(event.calendarID)
-        let categories = categoryModel.categories(for: event.key)
+        let category = categoryModel.category(for: event.key)
         HStack(alignment: .center, spacing: 12) {
-            StationMark(color: Theme.line(info?.color ?? Theme.fallbackLine))
+            StationMark(color: Theme.line(info?.color ?? Theme.fallbackLine),
+                        hatch: category?.hatchColor.map(Theme.line))
                 .padding(.vertical, 2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(emphasised(EventRowView.title(of: event)))
                     .font(.body)
                     .foregroundStyle(event.title.isEmpty ? Theme.secondaryInk
-                                                         : Theme.title(Category.titleColor(of: categories), passed: false))
+                                                         : Theme.title(category?.color, passed: false))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(when)
                     .font(.subheadline)
@@ -48,8 +49,8 @@ struct SearchResultRow: View {
                 }
                 HStack(spacing: 6) {
                     if let info { Text(info.title) }
-                    if !categories.isEmpty {
-                        CategorySymbolsView(categories: categories)
+                    if let category {
+                        CategorySymbolsView(category: category)
                     }
                 }
                 .font(.subheadline)
@@ -62,7 +63,7 @@ struct SearchResultRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([EventText.spoken(event, calendar: model.calendar, calendarTitle: info?.title,
-                                              categories: categories),
+                                              category: category),
                              event.start.formatted(date: .complete, time: .omitted),
                              EventSearch.snippet(for: event, query: query)?.text].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.isButton)

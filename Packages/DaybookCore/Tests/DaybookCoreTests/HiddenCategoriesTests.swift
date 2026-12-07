@@ -9,7 +9,7 @@ fileprivate typealias Category = DaybookCore.Category
     private let children = Category(name: "Děti", symbol: "figure.and.child.holdinghands", order: 1, isHidden: true)
     private let health = Category(name: "Zdraví", symbol: "heart", order: 2)
     private var all: [Category] { [meeting, children, health] }
-    var known: Set<UUID> { Set(all.map(\.id)) }
+    var order: [UUID] { all.map(\.id) }
 
     private let start = TestCalendar.date(2026, 11, 17, 9)
 
@@ -32,19 +32,18 @@ fileprivate typealias Category = DaybookCore.Category
         #expect(!hidden.isRevealed)
     }
 
-    @Test func oneHiddenCategoryIsEnoughToConceal() {
+    @Test func aHiddenCategoryConcealsItsEvents() {
         let hidden = HiddenCategories(all)
-        #expect(hidden.conceals(categoryIDs: [children.id]))
-        #expect(hidden.conceals(categoryIDs: [meeting.id, children.id]))
-        #expect(!hidden.conceals(categoryIDs: [meeting.id, health.id]))
-        #expect(!hidden.conceals(categoryIDs: []))
+        #expect(hidden.conceals(categoryID: children.id))
+        #expect(!hidden.conceals(categoryID: meeting.id))
+        #expect(!hidden.conceals(categoryID: nil))
     }
 
     @Test func revealingShowsEverything() {
         var hidden = HiddenCategories(all)
         hidden.isRevealed = true
         #expect(!hidden.isConcealing)
-        #expect(!hidden.conceals(categoryIDs: [children.id]))
+        #expect(!hidden.conceals(categoryID: children.id))
         #expect(!hidden.isEmpty)
     }
 
@@ -55,9 +54,11 @@ fileprivate typealias Category = DaybookCore.Category
         assignments.assign(children.id, to: event("both").key, scope: .series)
         assignments.assign(meeting.id, to: event("both").key, scope: .series)
         let events = [event("swim"), event("standup"), event("both"), event("lunch")]
-        #expect(HiddenCategories(all).visibleEvents(events, assignments: assignments).map(\.title) == ["standup", "lunch"])
-        #expect(HiddenCategories(all, isRevealed: true).visibleEvents(events, assignments: assignments).count == 4)
-        #expect(HiddenCategories([meeting]).visibleEvents(events, assignments: assignments).count == 4)
+        // "both" is older data with two categories: Porady comes first in the sidebar, so it is not concealed.
+        #expect(HiddenCategories(all).visibleEvents(events, assignments: assignments, order: order).map(\.title)
+                == ["standup", "both", "lunch"])
+        #expect(HiddenCategories(all, isRevealed: true).visibleEvents(events, assignments: assignments, order: order).count == 4)
+        #expect(HiddenCategories([meeting]).visibleEvents(events, assignments: assignments, order: order).count == 4)
     }
 
     @Test func anOccurrenceAssignmentConcealsOnlyThatOccurrence() {
@@ -70,7 +71,7 @@ fileprivate typealias Category = DaybookCore.Category
             EventInfo(key: $0, calendarID: "home", title: "series", start: $0.occurrenceStart,
                       end: $0.occurrenceStart.addingTimeInterval(3600), isAllDay: false)
         }
-        #expect(HiddenCategories(all).visibleEvents(events, assignments: assignments).map(\.key) == [first])
+        #expect(HiddenCategories(all).visibleEvents(events, assignments: assignments, order: order).map(\.key) == [first])
     }
 
     @Test func combinesWithTheCalendarAndCategoryFilters() {
@@ -83,13 +84,13 @@ fileprivate typealias Category = DaybookCore.Category
         categories.toggle(health.id)
         let calendars = VisibilityFilter(hiddenIDs: ["work"])
         let shown = calendars.visibleEvents(events, categories: categories, hidden: HiddenCategories(all),
-                                            assignments: assignments, known: known)
+                                            assignments: assignments, order: order)
         #expect(shown.map(\.title) == ["lunch"])
         let revealed = calendars.visibleEvents(events, categories: categories, hidden: HiddenCategories(all, isRevealed: true),
-                                               assignments: assignments, known: known)
+                                               assignments: assignments, order: order)
         #expect(revealed.map(\.title) == ["swim", "lunch"])
         // Without `hidden` (search) the mark changes nothing.
-        let searched = calendars.visibleEvents(events, categories: categories, assignments: assignments, known: known)
+        let searched = calendars.visibleEvents(events, categories: categories, assignments: assignments, order: order)
         #expect(searched.map(\.title) == ["swim", "lunch"])
     }
 

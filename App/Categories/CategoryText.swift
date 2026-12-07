@@ -76,11 +76,19 @@ enum CategoryText {
             : String(localized: "Kategorie je přiřazená k \(count) událostem a sériím. Odebere se z nich, události samotné zůstanou v kalendáři.")
     }
 
-    /// For VoiceOver: "kategorie Porady a Děti".
-    static func spoken(_ categories: [Category]) -> String? {
-        guard !categories.isEmpty else { return nil }
-        let names = categories.map(\.name).formatted(.list(type: .and))
-        return String(localized: "kategorie \(names)")
+    /// The normalised prefixes as the editor shows them back: "„Kuba:“, „Ema:“".
+    static func prefixList(_ prefixes: [String]) -> String {
+        prefixes.map { String(localized: "„\($0)“") }.joined(separator: ", ")
+    }
+
+    /// "Prefix „Kuba:“ už používá kategorie Děti. Zvolte jiný."
+    static func prefixConflict(_ conflict: CategoryPrefixes.Conflict) -> String {
+        String(localized: "Prefix „\(conflict.prefix)“ už používá kategorie \(conflict.category.name). Zvolte jiný.")
+    }
+
+    /// For VoiceOver: "kategorie Porady".
+    static func spoken(_ category: Category) -> String {
+        String(localized: "kategorie \(category.name)")
     }
 
     static func problem(_ problem: CategoryNameProblem) -> String {

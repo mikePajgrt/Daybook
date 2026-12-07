@@ -24,12 +24,12 @@ struct EventRowView: View {
     }
 
     var body: some View {
-        let categories = categoryModel.categories(for: event.key)
+        let category = categoryModel.category(for: event.key)
         let passed = model.hasPassed(event)
         return HStack(spacing: compact ? 4 : 6) {
             // Grey on an event means only that it has passed: a day of the neighbouring month dims its
             // number, never its events.
-            StationMark(color: color, passed: passed)
+            StationMark(color: color, hatch: category?.hatchColor.map(Theme.line), passed: passed)
             if !compact {
                 // As wide as the widest time in this font, right-aligned, so titles share one left edge.
                 Text(verbatim: "00:00")
@@ -45,9 +45,9 @@ struct EventRowView: View {
             }
             Text(Self.title(of: event))
                 // In its category's colour, if any; a passed event steps its title back.
-                .foregroundStyle(Theme.title(Category.titleColor(of: categories), passed: passed))
+                .foregroundStyle(Theme.title(category?.color, passed: passed))
                 .lineLimit(1)
-                .withCategorySymbols(categories, spacing: compact ? 2 : 4)
+                .withCategorySymbol(category, spacing: compact ? 2 : 4)
             Spacer(minLength: 0)
         }
         .font(font)
@@ -56,22 +56,50 @@ struct EventRowView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EventText.spoken(event, calendar: model.calendar,
                                              calendarTitle: model.calendarInfo(event.calendarID)?.title,
-                                             categories: categories))
+                                             category: category))
     }
 }
 
 /// A piece of a calendar's line with the station dot that marks one event on it.
 struct StationMark: View {
     let color: ThemeColor
+    /// The category colour hatched with `color` into the line and the ring (The Shared Line Rule).
+    var hatch: ThemeColor? = nil
     /// The event is over: the station is hollow, showing whatever surface is behind it.
     var passed = false
+    /// The dot's top inset (event blocks); `nil` centres it.
+    var dotTop: CGFloat? = nil
 
     var body: some View {
-        Rectangle()
-            .fill(color)
-            .frame(width: 3)
-            .stationHollow(passed)
-            .overlay { StationDot(color: color, passed: passed) }
+        let alignment: Alignment = dotTop == nil ? .center : .top
+        if let hatch {
+            // Line and ring are cut from bands laid over the same frame, the line's, so they register.
+            HatchPaint(first: color, second: hatch)
+                .mask { Rectangle() }
+                .frame(width: 3)
+                .stationHollow(passed, top: dotTop)
+                .overlay(alignment: alignment) {
+                    if !passed {
+                        Circle().fill(Theme.station)
+                            .frame(width: StationDot.diameter, height: StationDot.diameter)
+                            .padding(.top, dotTop ?? 0)
+                    }
+                }
+                .overlay {
+                    HatchPaint(first: color, second: hatch)
+                        .mask(alignment: alignment) {
+                            Circle().stroke(lineWidth: 1.5)
+                                .frame(width: StationDot.diameter, height: StationDot.diameter)
+                                .padding(.top, dotTop ?? 0)
+                        }
+                }
+        } else {
+            Rectangle()
+                .fill(color)
+                .frame(width: 3)
+                .stationHollow(passed, top: dotTop)
+                .overlay(alignment: alignment) { StationDot(color: color, passed: passed).padding(.top, dotTop ?? 0) }
+        }
     }
 }
 

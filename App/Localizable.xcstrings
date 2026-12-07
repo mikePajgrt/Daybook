@@ -1,16 +1,6 @@
 {
   "sourceLanguage": "cs",
   "strings": {
-    "%@   %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@   %2$@"
-          }
-        }
-      }
-    },
     "%@ %@": {
       "localizations": {
         "en": {
@@ -285,6 +275,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Car"
+          }
+        }
+      }
+    },
+    "Automatické zařazení": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic category"
           }
         }
       }
@@ -679,6 +679,16 @@
         }
       }
     },
+    "Jiná kategorie platí jen pro tuto událost. Bez volby platí kategorie celé série.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another category applies to this event only. Without a choice, the series’ category applies."
+          }
+        }
+      }
+    },
     "Kalendář": {
       "localizations": {
         "en": {
@@ -774,7 +784,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Categories of the whole series"
+            "value": "Category of the whole series"
           }
         }
       }
@@ -836,7 +846,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Categories of this event only"
+            "value": "Category of this event only"
           }
         }
       }
@@ -897,16 +907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The categories were not carried over"
-          }
-        }
-      }
-    },
-    "Kategorie se přidají jen k této události. Kategorie celé série tu zůstávají.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Categories are added to this event only. The whole series' categories stay."
           }
         }
       }
@@ -1279,6 +1279,16 @@
         }
       }
     },
+    "Kuba:; Ema:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kuba:; Ema:"
+          }
+        }
+      }
+    },
     "Letadlo": {
       "localizations": {
         "en": {
@@ -1509,6 +1519,16 @@
         }
       }
     },
+    "Nová událost nebo událost s novým názvem, která ještě nemá kategorii, dostane tuto kategorii, když její název začíná některým z prefixů. Prefixy oddělte středníkem.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new event, or an event with a new title, that has no category yet gets this one when its title starts with one of the prefixes. Separate prefixes with a semicolon."
+          }
+        }
+      }
+    },
     "Nová událost se neuloží.": {
       "localizations": {
         "en": {
@@ -1569,12 +1589,12 @@
         }
       }
     },
-    "Názvy událostí s touto kategorií se píšou její barvou. Čára a výplň události zůstávají v barvě kalendáře.": {
+    "Názvy událostí s touto kategorií se píšou její barvou. Se šrafováním se čára a výplň událostí střídají v barvě kalendáře a kategorie.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Titles of events with this category are written in its colour. The event’s line and fill keep the calendar’s colour."
+            "value": "Titles of events with this category are written in its colour. With hatching, the events’ line and fill alternate between the calendar’s and the category’s colour."
           }
         }
       }
@@ -1829,6 +1849,36 @@
         }
       }
     },
+    "Prefix „%@“ už používá kategorie %@. Zvolte jiný.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The prefix “%1$@” is already used by the category %2$@. Choose another."
+          }
+        }
+      }
+    },
+    "Prefixy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prefixes"
+          }
+        }
+      }
+    },
+    "Prefixy oddělte středníkem.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separate prefixes with a semicolon."
+          }
+        }
+      }
+    },
     "Promoční čepice": {
       "localizations": {
         "en": {
@@ -1939,12 +1989,12 @@
         }
       }
     },
-    "Přiřadit kategorie": {
+    "Přiřadit kategorii": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assign categories"
+            "value": "Assign a category"
           }
         }
       }
@@ -2479,16 +2529,6 @@
         }
       }
     },
-    "Upravit kategorie": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit categories"
-          }
-        }
-      }
-    },
     "Upravit kategorii": {
       "localizations": {
         "en": {
@@ -2769,6 +2809,16 @@
         }
       }
     },
+    "Změnit kategorii": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change category"
+          }
+        }
+      }
+    },
     "Změnit symbol…": {
       "localizations": {
         "en": {
@@ -2934,7 +2984,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "categories %@"
+            "value": "category %@"
           }
         }
       }
@@ -3119,6 +3169,16 @@
         }
       }
     },
+    "Šrafovat čáru barvou kategorie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hatch the line with the category’s colour"
+          }
+        }
+      }
+    },
     "Štítek": {
       "localizations": {
         "en": {
@@ -3175,6 +3235,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "no events"
+          }
+        }
+      }
+    },
+    "„%@“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”"
           }
         }
       }

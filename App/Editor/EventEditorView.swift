@@ -236,11 +236,10 @@ struct EventEditorView: View {
 
     // MARK: Choices
 
-    /// "Porady, Soustředěná práce", or "Žádné".
+    /// "Porady", or "Bez kategorie".
     private var categorySummary: String {
-        let ids = editor.categorySelection.all
-        let names = categoryModel.categories.filter { ids.contains($0.id) }.map(\.name)
-        return names.isEmpty ? String(localized: "Žádné") : names.formatted(.list(type: .and))
+        let id = editor.categorySelection.category
+        return categoryModel.categories.first { $0.id == id }?.name ?? CategoryText.uncategorized
     }
 
     private var dateComponents: DatePickerComponents {

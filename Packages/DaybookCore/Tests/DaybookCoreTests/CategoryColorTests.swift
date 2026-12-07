@@ -8,21 +8,28 @@ fileprivate typealias Category = DaybookCore.Category
     private let red = Palette.calendarPresets[0]
     private let teal = Palette.calendarPresets[4]
     private let plain = Category(name: "Porady", symbol: "person.2", order: 0)
-    private var children: Category { Category(name: "Děti", symbol: "house", order: 1, color: Palette.calendarPresets[6]) }
-    private var travel: Category { Category(name: "Cestování", symbol: "airplane", order: 2, color: teal) }
+    private let children = Category(name: "Děti", symbol: "house", order: 1, color: Palette.calendarPresets[6])
+    private let travel = Category(name: "Cestování", symbol: "airplane", order: 2, color: Palette.calendarPresets[4])
 
     // MARK: Which colour a title takes
 
-    @Test func aTitleWithoutColouredCategoriesHasNoColour() {
-        #expect(Category.titleColor(of: []) == nil)
-        #expect(Category.titleColor(of: [plain]) == nil)
+    /// The event's one category decides; older data with several goes through the resolver.
+    private func resolved(_ stored: [Category], order: [Category]) -> Category? {
+        let key = EventKey(externalID: "e", occurrenceStart: Date(timeIntervalSince1970: 0))
+        let assignments = CategoryAssignments(stored.map { CategoryAssignment(categoryID: $0.id, externalID: "e", occurrenceStart: nil) })
+        let id = assignments.categoryID(for: key, order: order.map(\.id))
+        return order.first { $0.id == id }
     }
 
-    @Test func theFirstCategoryWithAColourWins() {
-        #expect(Category.titleColor(of: [children, travel]) == children.color)
-        #expect(Category.titleColor(of: [travel, children]) == teal)
-        // One without a colour before them is skipped, not taken as "no colour".
-        #expect(Category.titleColor(of: [plain, travel, children]) == teal)
+    @Test func aTitleWithoutAColouredCategoryHasNoColour() {
+        #expect(resolved([], order: [plain, children])?.color == nil)
+        #expect(resolved([plain], order: [plain, children])?.color == nil)
+    }
+
+    @Test func theResolvedCategoryAloneDecides() {
+        #expect(resolved([travel, children], order: [plain, children, travel])?.color == children.color)
+        // The first in sidebar order has no colour: the title has none, a later coloured one does not count.
+        #expect(resolved([plain, travel], order: [plain, children, travel])?.color == nil)
     }
 
     // MARK: Storing
@@ -140,6 +147,80 @@ fileprivate typealias Category = DaybookCore.Category
                         let fill = p.passedBlockFill(calendar, increased: increased)
                         let block = p.categoryTitle(color, on: fill, passed: true, inBlock: true, increased: increased)
                         #expect(block.contrast(with: fill) >= minimum - 0.01, "\(name) \(color.hexString) passed block")
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: The shared line
+
+    @Test func theResolvedCategoryDecidesTheHatch() {
+        let sharing = Category(name: "Cestování", symbol: "airplane", order: 2, color: teal, overridesCalendarColor: true)
+        #expect(sharing.hatchColor == teal)
+        #expect(travel.hatchColor == nil)
+        // The first in sidebar order does not override: a later one's flag does not count.
+        #expect(resolved([children, sharing], order: [children, sharing])?.hatchColor == nil)
+        #expect(resolved([children, sharing], order: [sharing, children])?.hatchColor == teal)
+        // The flag without a colour has no effect.
+        #expect(Category(name: "Zdraví", symbol: "heart", order: 3, overridesCalendarColor: true).hatchColor == nil)
+    }
+
+    @Test func decodesCategoriesFromBeforeTheOverrideAsNotOverriding() throws {
+        let id = UUID()
+        let old = Data(#"{"id":"\#(id.uuidString)","name":"Porady","symbol":"person.2","order":3,"color":{"r":0,"g":0.6,"b":0.62,"a":1}}"#.utf8)
+        let decoded = try JSONDecoder().decode(Category.self, from: old)
+        #expect(!decoded.overridesCalendarColor && decoded.color != nil)
+        let sharing = Category(id: id, name: "Cestování", symbol: "airplane", order: 1, color: teal, overridesCalendarColor: true)
+        #expect(try JSONDecoder().decode(Category.self, from: JSONEncoder().encode(sharing)) == sharing)
+    }
+
+    @Test func theInMemoryStoreKeepsTheOverride() throws {
+        let store = InMemoryCategoryStore()
+        let made = try store.createCategory(name: "Cestování", symbol: "airplane")
+        #expect(!made.overridesCalendarColor)
+        try store.setOverridesCalendarColor(true, ofCategory: made.id)
+        #expect(store.categories().first?.overridesCalendarColor == true)
+        // Removing the colour keeps the flag, so choosing one again restores the hatch.
+        try store.setColor(nil, ofCategory: made.id)
+        #expect(store.categories().first?.overridesCalendarColor == true)
+        #expect(throws: CategoryStoreError.categoryNotFound) { try store.setOverridesCalendarColor(true, ofCategory: UUID()) }
+    }
+
+    @Test func exactlyOneDemoCategoryOverridesItsCalendars() {
+        #expect(DemoData.categories.filter(\.overridesCalendarColor).map(\.name) == ["Děti"])
+        #expect(DemoData.categories.filter(\.overridesCalendarColor).allSatisfy { $0.color != nil })
+    }
+
+    /// A hatched block's title holds on both bands' fills; its fixed secondary ink holds 4.5:1 on a preset
+    /// category colour's fill, as it does on a preset calendar's.
+    @Test func textHoldsOnBothBandsOfAHatchedBlock() {
+        for (name, p) in ColorThemeTests.palettes {
+            for increased in [false, true] {
+                for passed in [false, true] {
+                    let minimum = passed ? (increased ? 4.5 : 3.0) : (increased ? 7.0 : 4.5)
+                    for calendar in Palette.calendarPresets {
+                        for category in Self.samples {
+                            let fills = [calendar, category].map {
+                                passed ? p.passedBlockFill($0, increased: increased) : p.blockFill($0, increased: increased)
+                            }
+                            for titleColor in [category, red] {
+                                let title = p.categoryTitle(titleColor, onEach: fills, passed: passed, inBlock: true,
+                                                            increased: increased)
+                                for fill in fills {
+                                    let reachable = max(RGBA(r: 1, g: 1, b: 1).contrast(with: fill),
+                                                        RGBA(r: 0, g: 0, b: 0).contrast(with: fill))
+                                    #expect(title.contrast(with: fill) >= min(minimum, reachable) - 0.01,
+                                            "\(name) ic \(increased) passed \(passed) \(category.hexString) on \(calendar.hexString)")
+                                }
+                            }
+                            // Fixed ink: checked for the presets. Extreme custom colours (white, black, yellow) miss
+                            // 4.5:1 in slate and graphite exactly as they already do as a calendar's fill.
+                            guard Palette.calendarPresets.contains(category) else { continue }
+                            let secondary = p.blockSecondaryInk(increased: increased).composited(over: fills[1])
+                            #expect(secondary.contrast(with: fills[1]) >= 4.5 - 0.01,
+                                    "\(name) ic \(increased) passed \(passed) secondary on \(category.hexString) \(secondary.contrast(with: fills[1]))")
+                        }
                     }
                 }
             }

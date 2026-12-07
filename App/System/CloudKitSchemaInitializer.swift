@@ -10,7 +10,7 @@ import SwiftData
 /// CloudKit container on a throwaway store, `initializeCloudKitSchema()`. That call writes placeholder
 /// records with every field set and deletes them again, so no real category is created, and the app's
 /// own stores are never opened. Afterwards deploy the schema to Production in the CloudKit console.
-/// Run it again whenever a model gains an attribute (CategoryRecord.isHidden became CD_isHidden, colorHex CD_colorHex): a
+/// Run it again whenever a model gains an attribute (CategoryRecord.isHidden became CD_isHidden, colorHex CD_colorHex, overridesCalendarColor CD_overridesCalendarColor, prefixes CD_prefixes): a
 /// Production container refuses records carrying a field its deployed schema lacks.
 enum CloudKitSchemaInitializer {
     static let argument = "-init-cloudkit-schema"

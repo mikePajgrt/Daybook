@@ -1,8 +1,8 @@
 import DaybookCore
 import SwiftUI
 
-/// The event editor's categories page: which categories the event carries, and for an occurrence
-/// of a recurring event whether they apply to the whole series or to this event only.
+/// The event editor's category page: the event's one category (or none), and for an occurrence of a
+/// recurring event whether it applies to the whole series or to this event only.
 /// The choice is saved with the event.
 struct EventCategoriesPage: View {
     @Environment(CategoryModel.self) private var categories

@@ -51,13 +51,48 @@ struct CategoryEditorView: View {
 
                     Section {
                         CalendarColorPicker(optionalColor: $editor.color)
+                        // Reads as off and cannot be switched while "Bez barvy" is chosen; the stored choice is kept.
+                        Toggle(isOn: Binding(get: { editor.color != nil && editor.overridesCalendarColor },
+                                             set: { editor.overridesCalendarColor = $0 })) {
+                            // The screen's ink is set explicitly, so a disabled label is stepped back by hand.
+                            Text("Šrafovat čáru barvou kategorie")
+                                .foregroundStyle(editor.color == nil ? Theme.secondaryInk : Theme.ink)
+                        }
+                            .switchTint()
+                            .disabled(editor.color == nil)
                     } header: {
                         Text("Barva")
                     } footer: {
-                        Text("Názvy událostí s touto kategorií se píšou její barvou. Čára a výplň události zůstávají v barvě kalendáře.")
+                        Text("Názvy událostí s touto kategorií se píšou její barvou. Se šrafováním se čára a výplň událostí střídají v barvě kalendáře a kategorie.")
                     }
                     .listRowBackground(Theme.ground)
                     .id(Self.colorSectionID)
+
+                    Section {
+                        TextField("Prefixy", text: $editor.prefixesText,
+                                  prompt: Text("Kuba:; Ema:").foregroundStyle(Theme.secondaryInk))
+                            .autocorrectionDisabled()
+                            #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                            #endif
+                            .accessibilityHint("Prefixy oddělte středníkem.")
+                        if !editor.prefixes.isEmpty {
+                            // The list as it will be stored, so trimming and dropped duplicates are visible.
+                            Text(CategoryText.prefixList(editor.prefixes))
+                                .font(.callout)
+                                .foregroundStyle(Theme.secondaryInk)
+                        }
+                        ForEach(editor.prefixConflicts, id: \.self) { conflict in
+                            Label(CategoryText.prefixConflict(conflict), systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.red)
+                        }
+                    } header: {
+                        Text("Automatické zařazení")
+                    } footer: {
+                        Text("Nová událost nebo událost s novým názvem, která ještě nemá kategorii, dostane tuto kategorii, když její název začíná některým z prefixů. Prefixy oddělte středníkem.")
+                            .foregroundStyle(Theme.secondaryInk)
+                    }
+                    .listRowBackground(Theme.ground)
 
                     Section {
                         // The eye shows the state: open while the category's events show, closed while hidden.

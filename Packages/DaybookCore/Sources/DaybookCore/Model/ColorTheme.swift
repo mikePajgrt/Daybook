@@ -118,20 +118,28 @@ public struct ThemePalette: Hashable, Sendable {
     /// needs to hold 3:1 (4.5:1 under Increased Contrast).
     public func categoryTitle(_ color: RGBA, on background: RGBA, passed: Bool = false, inBlock: Bool = false,
                               increased: Bool = false) -> RGBA {
-        let full = Palette.lineColor(color, on: background, minimumContrast: Self.titleContrast(increased: increased))
-        guard passed else { return full }
+        categoryTitle(color, onEach: [background], passed: passed, inBlock: inBlock, increased: increased)
+    }
+
+    /// The same, holding on every one of `backgrounds` (the ground and the weekend veil; the two bands of a
+    /// hatched block). All of them lie on the same side of the text, so adjusting against each in turn only
+    /// moves the colour further the same way. A passed title is mixed into the first.
+    public func categoryTitle(_ color: RGBA, onEach backgrounds: [RGBA], passed: Bool = false, inBlock: Bool = false,
+                              increased: Bool = false) -> RGBA {
+        func holding(_ color: RGBA, _ minimum: Double) -> RGBA {
+            backgrounds.reduce(color) { Palette.lineColor($0, on: $1, minimumContrast: minimum) }
+        }
+        let full = holding(color, Self.titleContrast(increased: increased))
+        guard passed, let first = backgrounds.first else { return full }
         let strength = inBlock ? (increased ? Self.blockSecondaryOpacityIncreased : Self.blockSecondaryOpacity)
                                : (increased ? secondaryOpacityIncreased : secondaryOpacity)
-        return Palette.lineColor(Palette.passedTitle(full, on: background, amount: strength), on: background,
-                                 minimumContrast: Self.lineContrast(increased: increased))
+        return holding(Palette.passedTitle(full, on: first, amount: strength), Self.lineContrast(increased: increased))
     }
 
     /// A category's colour as an event title on the ground, holding its contrast on the weekend veil too
     /// (month, agenda, day sheet, search).
     public func categoryTitleOnGround(_ color: RGBA, passed: Bool = false, increased: Bool = false) -> RGBA {
-        let title = categoryTitle(color, on: ground, passed: passed, increased: increased)
-        let minimum = passed ? Self.lineContrast(increased: increased) : Self.titleContrast(increased: increased)
-        return Palette.lineColor(title, on: weekend.composited(over: ground), minimumContrast: minimum)
+        categoryTitle(color, onEach: [ground, weekend.composited(over: ground)], passed: passed, increased: increased)
     }
 
     /// The fill of an event block: the adjusted line mixed into this ground (see `Palette.blockFill`).

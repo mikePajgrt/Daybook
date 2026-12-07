@@ -91,8 +91,8 @@ import Testing
 
     // MARK: Categories
 
-    private func categoryNames(_ store: InMemoryCategoryStore, _ key: EventKey) -> Set<String> {
-        Set(store.categories(for: key).map(\.name))
+    private func categoryName(_ store: InMemoryCategoryStore, _ key: EventKey) -> String? {
+        store.category(for: key)?.name
     }
 
     @Test func fiveCategoriesInOrder() {
@@ -102,13 +102,22 @@ import Testing
         #expect(Set(DemoData.categories.map(\.id)).count == 5)
     }
 
-    @Test func theDetailedEventHasTwoCategoriesAndSomeEventsHaveNone() throws {
+    @Test func theDetailedEventHasACategoryAndSomeEventsHaveNone() throws {
         let store = DemoData.categoryStore(month: november, calendar: cal)
         let events = DemoData.events(month: november, calendar: cal)
         let api = try #require(events.first { $0.key.externalID == DemoData.detailedEventID })
-        #expect(categoryNames(store, api.key) == ["Porady", "Soustředěná práce"])
-        #expect(events.contains { store.categories(for: $0.key).isEmpty })
-        #expect(events.filter { !store.categories(for: $0.key).isEmpty }.count >= 20)
+        #expect(categoryName(store, api.key) == "Porady")
+        #expect(events.contains { store.category(for: $0.key) == nil })
+        #expect(events.filter { store.category(for: $0.key) != nil }.count >= 20)
+    }
+
+    /// One category per event: nothing in the demo needs resolving.
+    @Test func noDemoEventStoresTwoCategoriesAtOneLevel() {
+        let assignments = DemoData.categoryStore(month: november, calendar: cal).assignments()
+        for event in DemoData.events(month: november, radius: DemoData.monthRadius, calendar: cal) {
+            #expect(assignments.seriesCategoryIDs(of: event.key.externalID).count <= 1, "\(event.title)")
+            #expect(assignments.occurrenceCategoryIDs(of: event.key).count <= 1, "\(event.title)")
+        }
     }
 
     @Test func theSeriesHasASeriesAndAnOccurrenceAssignment() {
@@ -117,9 +126,10 @@ import Testing
         let interval = DateInterval(start: TestCalendar.date(2026, 11, 1), end: TestCalendar.date(2026, 12, 1))
         let plan = calendarStore.events(in: interval, calendarIDs: Set(DemoData.calendars.map(\.id)))
             .filter { $0.key.externalID == DemoData.seriesID }
-        #expect(plan.allSatisfy { categoryNames(store, $0.key).contains("Porady") })
-        let focused = plan.filter { categoryNames(store, $0.key).contains("Soustředěná práce") }
+        // The third occurrence's own category overrides the series' there.
+        let focused = plan.filter { categoryName(store, $0.key) == "Soustředěná práce" }
         #expect(focused.map { cal.component(.day, from: $0.start) } == [16])
+        #expect(plan.filter { categoryName(store, $0.key) == "Porady" }.count == plan.count - 1)
         let scopes = Set(store.assignments().all.filter { $0.externalID == DemoData.seriesID }.map(\.scope))
         #expect(scopes == [.series, .occurrence])
     }
@@ -129,7 +139,7 @@ import Testing
         let events = DemoData.events(month: november, calendar: cal)
         let outage = try #require(events.first { $0.key.externalID == DemoData.readOnlyCategorizedEventID })
         #expect(DemoData.calendars.first { $0.id == outage.calendarID }?.isReadOnly == true)
-        #expect(!store.categories(for: outage.key).isEmpty)
+        #expect(store.category(for: outage.key) != nil)
     }
 
     @Test func categoryAssignmentsAreDeterministic() {

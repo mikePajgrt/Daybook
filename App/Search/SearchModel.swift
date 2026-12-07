@@ -87,7 +87,7 @@ final class SearchModel {
             let shown = events.shown(hidingCanceled: app.hidesCanceled)
             let candidates = self.includesHidden ? shown
                 : app.filter.visibleEvents(shown, categories: app.categoryModel.filter,
-                                           assignments: app.categoryModel.assignments, known: app.categoryModel.knownIDs)
+                                           assignments: app.categoryModel.assignments, order: app.categoryModel.order)
             let known = Set(app.calendars.map(\.id))
             let today = app.today
             let calendar = app.calendar

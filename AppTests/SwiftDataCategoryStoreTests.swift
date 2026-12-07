@@ -82,6 +82,30 @@ import Testing
         #expect(throws: CategoryStoreError.categoryNotFound) { try store.setColor(teal, ofCategory: UUID()) }
     }
 
+    @Test func theOverrideIsKeptAndReadBack() throws {
+        let container = try Self.container()
+        let store = try store(container)
+        let travel = try store.createCategory(name: "Cestování", symbol: "airplane")
+        #expect(!travel.overridesCalendarColor)
+        try store.setOverridesCalendarColor(true, ofCategory: travel.id)
+        #expect(try self.store(container).categories().first?.overridesCalendarColor == true)
+        try store.setOverridesCalendarColor(false, ofCategory: travel.id)
+        #expect(try self.store(container).categories().first?.overridesCalendarColor == false)
+        #expect(throws: CategoryStoreError.categoryNotFound) { try store.setOverridesCalendarColor(true, ofCategory: UUID()) }
+    }
+
+    @Test func prefixesAreStoredNormalisedAndReadBack() throws {
+        let container = try Self.container()
+        let store = try store(container)
+        let children = try store.createCategory(name: "Děti", symbol: "house")
+        #expect(children.prefixes.isEmpty)
+        try store.setPrefixes([" Kuba: ", "kuba:", "", "Ema:"], ofCategory: children.id)
+        #expect(try self.store(container).categories().first?.prefixes == ["Kuba:", "Ema:"])
+        try store.setPrefixes([], ofCategory: children.id)
+        #expect(try self.store(container).categories().first?.prefixes == [])
+        #expect(throws: CategoryStoreError.categoryNotFound) { try store.setPrefixes(["x"], ofCategory: UUID()) }
+    }
+
     /// A store written before `isHidden` existed (the same entities without that attribute, written by
     /// Core Data) opens with the current schema by lightweight migration and reads as not hidden.
     @Test func aStoreFromBeforeTheHiddenMarkOpensWithEverythingVisible() throws {
@@ -131,6 +155,8 @@ import Testing
         #expect(store.categories() == [Category(id: id, name: "Porady", symbol: "person.2", order: 0)])
         #expect(store.categories().first?.isHidden == false)
         #expect(store.categories().first?.color == nil)
+        #expect(store.categories().first?.overridesCalendarColor == false)
+        #expect(store.categories().first?.prefixes == [])
         try store.setHidden(true, ofCategory: id)
         #expect(try self.store(container).categories().first?.isHidden == true)
     }
@@ -155,7 +181,9 @@ import Testing
         try store.assign(focus.id, to: second, scope: .occurrence)
         #expect(store.assignments().categoryIDs(for: first) == [meetings.id])
         #expect(store.assignments().categoryIDs(for: second) == [meetings.id, focus.id])
-        #expect(store.categories(for: second).map(\.name) == ["Porady", "Soustředění"])
+        // The occurrence's own category overrides the series' (0.2.7 added it to the series' instead).
+        #expect(store.category(for: second)?.name == "Soustředění")
+        #expect(store.category(for: first)?.name == "Porady")
         // Assigning to the series absorbs the occurrence's own assignment of the same category.
         try store.assign(focus.id, to: first, scope: .series)
         #expect(store.assignments().all.filter { $0.scope == .occurrence }.isEmpty)

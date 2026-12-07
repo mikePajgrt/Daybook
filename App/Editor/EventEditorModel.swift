@@ -18,7 +18,11 @@ final class EventEditorModel: Identifiable {
     /// The text of a failed save, shown in an alert while the form keeps its data.
     var errorMessage: String?
     /// The event's categories as the form has them, and as they were when it opened or last saved.
-    var categorySelection: CategorySelection
+    var categorySelection: CategorySelection {
+        didSet { if oldValue.category != nil && categorySelection.category == nil { clearedCategory = true } }
+    }
+    /// The person cleared the event's category in this editor: a title prefix does not fill it in again.
+    private(set) var clearedCategory = false
     private(set) var savedCategorySelection: CategorySelection
     /// For an occurrence of a recurring event: whether category changes apply to the whole series.
     var categoryScope: CategoryScope = .series

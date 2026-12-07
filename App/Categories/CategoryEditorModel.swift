@@ -26,6 +26,10 @@ final class CategoryEditorModel: Identifiable {
     var isHidden: Bool
     /// The colour of its events' titles; `nil` for "Bez barvy".
     var color: RGBA?
+    /// "Šrafovat čáru barvou kategorie". Kept while "Bez barvy" is chosen, so a colour chosen again restores it.
+    var overridesCalendarColor: Bool
+    /// "Automatické zařazení" as typed: prefixes separated by ";".
+    var prefixesText: String
     var errorMessage: String?
 
     init(mode: Mode, others: [Category], focus: Focus = .name) {
@@ -37,6 +41,8 @@ final class CategoryEditorModel: Identifiable {
             name = ""
             isHidden = false
             color = nil
+            overridesCalendarColor = false
+            prefixesText = ""
             symbol = CategorySymbols.offered.first { symbol in !others.contains { $0.symbol == symbol } }
                 ?? CategorySymbols.fallback
         case .edit(let category):
@@ -44,6 +50,8 @@ final class CategoryEditorModel: Identifiable {
             symbol = category.symbol
             isHidden = category.isHidden
             color = category.color
+            overridesCalendarColor = category.overridesCalendarColor
+            prefixesText = category.prefixes.joined(separator: "; ")
         }
     }
 
@@ -57,6 +65,14 @@ final class CategoryEditorModel: Identifiable {
         return nil
     }
 
+    /// The typed prefixes as they will be stored.
+    var prefixes: [String] { CategoryPrefixes.normalized(prefixesText) }
+
+    /// Prefixes another category already has; saving waits until there are none.
+    var prefixConflicts: [CategoryPrefixes.Conflict] {
+        CategoryPrefixes.conflicts(prefixes, editing: editedID, among: others)
+    }
+
     var problems: [CategoryNameProblem] { CategoryName.problems(name, among: others, excluding: editedID) }
 
     var hasChanges: Bool {
@@ -64,10 +80,11 @@ final class CategoryEditorModel: Identifiable {
         case .new: return true
         case .edit(let category): return CategoryName.normalized(name) != category.name || symbol != category.symbol
             || isHidden != category.isHidden || color != category.color
+            || overridesCalendarColor != category.overridesCalendarColor || prefixes != category.prefixes
         }
     }
 
-    var canSave: Bool { problems.isEmpty && hasChanges }
+    var canSave: Bool { problems.isEmpty && prefixConflicts.isEmpty && hasChanges }
 
     /// Symbols offered: the curated set, plus the category's own when it came from elsewhere.
     var symbolChoices: [String] {

@@ -37,7 +37,7 @@ The month view never truncates. Every event planned for a day (within the enable
 - Create calendars. EventKit constraint: new calendars can be created in iCloud, local and Exchange sources, not in a Google account.
 - Create and edit events (meetings).
 - Calendars are distinguished by colour.
-- Events can be given categories. Categories are Daybook's own data (EventKit has no such field), stored outside the event, synced between the user's devices through iCloud, invisible to other apps and other attendees. They work on read-only calendars too.
+- An event can be given one category (or none). Categories are Daybook's own data (EventKit has no such field), stored outside the event, synced between the user's devices through iCloud, invisible to other apps and other attendees. They work on read-only calendars too.
 - CloudKit sync requires a paid Apple Developer account.
 - Undecided: monetisation, localisation languages beyond Czech and English, iPad-specific layout scope, widgets, notifications beyond what the system already provides.
 

@@ -61,6 +61,18 @@ public final class InMemoryCategoryStore: CategoryStore {
         emit()
     }
 
+    public func setOverridesCalendarColor(_ overrides: Bool, ofCategory id: UUID) throws {
+        let position = try position(of: id)
+        stored[position].overridesCalendarColor = overrides
+        emit()
+    }
+
+    public func setPrefixes(_ prefixes: [String], ofCategory id: UUID) throws {
+        let position = try position(of: id)
+        stored[position].prefixes = CategoryPrefixes.normalized(prefixes)
+        emit()
+    }
+
     public func reorderCategories(_ ids: [UUID]) throws {
         let orders = CategoryRules.reordered(stored, first: ids)
         for position in stored.indices { stored[position].order = orders[stored[position].id] ?? stored[position].order }

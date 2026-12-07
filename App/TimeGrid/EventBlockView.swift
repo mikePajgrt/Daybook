@@ -20,7 +20,7 @@ struct EventBlockView: View {
     @Environment(CategoryModel.self) private var categoryModel
     @Environment(AppModel.self) private var model
 
-    private var categories: [Category] { categoryModel.categories(for: placement.event.key) }
+    private var category: Category? { categoryModel.category(for: placement.event.key) }
     @State private var firstPlaceWord: CGFloat = 0
 
     /// Room for text: the block less the line, the dot's overhang and the text insets.
@@ -46,16 +46,10 @@ struct EventBlockView: View {
     var body: some View {
         let line = Theme.line(color)
         let passed = model.hasPassed(placement.event)
+        let hatch = category?.hatchColor
         HStack(alignment: .top, spacing: 0) {
             // The line keeps its full strength when the event has passed; only the station goes hollow.
-            Rectangle()
-                .fill(line)
-                .frame(width: 3)
-                .stationHollow(passed, top: 4)
-                .overlay(alignment: .top) {
-                    StationDot(color: line, passed: passed)
-                        .padding(.top, 4)
-                }
+            StationMark(color: line, hatch: hatch.map(Theme.line), passed: passed, dotTop: 4)
                 // The dot is wider than the line: inset the line so the clip keeps the dot whole.
                 .padding(.leading, 2)
             ViewThatFits(in: .vertical) {
@@ -70,17 +64,27 @@ struct EventBlockView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background { probes }
-        .background(passed ? Theme.passedBlockFill(color) : Theme.blockFill(color))
+        .background { fill(passed: passed, hatch: hatch) }
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([EventText.spoken(placement.event, calendar: model.calendar, calendarTitle: calendarTitle,
-                                              categories: categories), placement.event.location]
+                                              category: category), placement.event.location]
             .compactMap { $0 }.joined(separator: ", "))
     }
 
+    /// The Own Hue Fill (passed: the passed fill), or both colours' fills in wide bands when hatched.
+    @ViewBuilder private func fill(passed: Bool, hatch: RGBA?) -> some View {
+        let fill: (RGBA) -> ThemeColor = passed ? Theme.passedBlockFill : Theme.blockFill
+        if let hatch {
+            HatchPaint(first: fill(color), second: fill(hatch), band: Hatch.fillBand)
+        } else {
+            Rectangle().fill(fill(color))
+        }
+    }
+
     @ViewBuilder private var symbols: some View {
-        if !categories.isEmpty {
-            CategorySymbolsView(categories: categories)
+        if let category {
+            CategorySymbolsView(category: category)
                 .foregroundStyle(Theme.blockSecondaryInk)
         }
     }
@@ -114,7 +118,8 @@ struct EventBlockView: View {
                 .lineLimit(titleWraps ? nil : 1)
                 .truncationMode(.tail)
                 // Held against this block's own fill when it takes its category's colour.
-                .foregroundStyle(Theme.blockTitle(Category.titleColor(of: categories), calendarColor: color, passed: passed))
+                .foregroundStyle(Theme.blockTitle(category?.color, calendarColor: color,
+                                                  hatchColor: category?.hatchColor, passed: passed))
             if time {
                 // The whole range on one line, else the start alone, else nothing. Category symbols
                 // follow the time where both fit; they never displace it.

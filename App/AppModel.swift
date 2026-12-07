@@ -262,7 +262,7 @@ final class AppModel {
         // Categories filter before any layout, so rows close up and grids re-lay-out. Hidden categories
         // conceal here, in the calendar views; search filters without them.
         return filter.visibleEvents(inside, categories: categoryModel.filter, hidden: hiddenCategories,
-                                    assignments: categoryModel.assignments, known: categoryModel.knownIDs)
+                                    assignments: categoryModel.assignments, order: categoryModel.order)
     }
 
     /// The categories marked hidden, and whether the bar's eye reveals them.
@@ -280,11 +280,10 @@ final class AppModel {
     /// no hidden category conceals it.
     func isVisible(_ event: EventInfo) -> Bool {
         !(hidesCanceled && event.isCanceled)
-            && !hiddenCategories.conceals(categoryIDs: categoryModel.assignments.categoryIDs(for: event.key))
+            && !hiddenCategories.conceals(categoryID: categoryModel.category(for: event.key)?.id)
             && filter.isVisible(event.calendarID)
             && (!categoryModel.filter.isFiltering
-                || categoryModel.filter.isVisible(categoryIDs: categoryModel.assignments.categoryIDs(for: event.key),
-                                                  known: categoryModel.knownIDs))
+                || categoryModel.filter.isVisible(categoryID: categoryModel.category(for: event.key)?.id))
     }
 
     /// Only values that changed are assigned, so a layout that finds nothing new redraws nothing.

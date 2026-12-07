@@ -1,56 +1,49 @@
 import DaybookCore
 import SwiftUI
 
-/// An event's category symbols, drawn after its title where there is room.
-/// Decorative for VoiceOver: the event's own label names its categories.
+/// An event's category symbol, drawn after its title where there is room.
+/// Decorative for VoiceOver: the event's own label names its category.
 struct CategorySymbolsView: View {
-    let categories: [Category]
+    let category: Category
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(categories) { category in
-                // Filled where the symbol has a fill: outlines blur into blobs at event-row size.
-                Image(systemName: category.symbol)
-                    .symbolVariant(.fill)
-            }
-        }
-        .foregroundStyle(Theme.secondaryInk)
-        .fixedSize()
-        .accessibilityHidden(true)
+        // Filled where the symbol has a fill: outlines blur into blobs at event-row size.
+        Image(systemName: category.symbol)
+            .symbolVariant(.fill)
+            .foregroundStyle(Theme.secondaryInk)
+            .fixedSize()
+            .accessibilityHidden(true)
     }
 
-    /// Symbol and name of each category as one wrapping line of text, for full-width rows.
-    static func names(_ categories: [Category]) -> Text {
-        categories.enumerated().reduce(Text(verbatim: "")) { text, item in
-            let piece = Text("\(Image(systemName: item.element.symbol)) \(item.element.name)")
-            return item.offset == 0 ? piece : Text("\(text)   \(piece)")
-        }
+    /// The category's symbol and name as one line of text, for full-width rows.
+    static func name(_ category: Category) -> Text {
+        Text("\(Image(systemName: category.symbol)) \(category.name)")
     }
 }
 
 extension View {
-    /// The title, followed by `categories`' symbols only when both fit whole on the line:
-    /// symbols never take room from the title.
-    func withCategorySymbols(_ categories: [Category], spacing: CGFloat = 4) -> some View {
-        modifier(CategorySymbolsAfter(categories: categories, spacing: spacing))
+    /// The title, followed by `category`'s symbol only when both fit whole on the line:
+    /// the symbol never takes room from the title.
+    func withCategorySymbol(_ category: Category?, spacing: CGFloat = 4) -> some View {
+        modifier(CategorySymbolAfter(category: category, spacing: spacing))
     }
 }
 
-private struct CategorySymbolsAfter: ViewModifier {
-    let categories: [Category]
+private struct CategorySymbolAfter: ViewModifier {
+    let category: Category?
     let spacing: CGFloat
 
     func body(content: Content) -> some View {
-        if categories.isEmpty {
-            content
-        } else {
+        if let category {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: spacing) {
                     content.fixedSize()
-                    CategorySymbolsView(categories: categories)
+                    CategorySymbolsView(category: category)
                 }
                 content
             }
+        } else {
+            content
         }
     }
 }
