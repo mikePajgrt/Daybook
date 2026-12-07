@@ -113,7 +113,8 @@ struct EventBlockView: View {
                 // As many whole-word lines as the block's height holds; the last one ends in an ellipsis.
                 .lineLimit(titleWraps ? nil : 1)
                 .truncationMode(.tail)
-                .foregroundStyle(passed ? Theme.blockSecondaryInk : Theme.ink)
+                // Held against this block's own fill when it takes its category's colour.
+                .foregroundStyle(Theme.blockTitle(Category.titleColor(of: categories), calendarColor: color, passed: passed))
             if time {
                 // The whole range on one line, else the start alone, else nothing. Category symbols
                 // follow the time where both fit; they never displace it.

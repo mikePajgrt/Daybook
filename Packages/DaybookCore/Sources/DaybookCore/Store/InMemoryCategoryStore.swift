@@ -55,6 +55,12 @@ public final class InMemoryCategoryStore: CategoryStore {
         emit()
     }
 
+    public func setColor(_ color: RGBA?, ofCategory id: UUID) throws {
+        let position = try position(of: id)
+        stored[position].color = color
+        emit()
+    }
+
     public func reorderCategories(_ ids: [UUID]) throws {
         let orders = CategoryRules.reordered(stored, first: ids)
         for position in stored.indices { stored[position].order = orders[stored[position].id] ?? stored[position].order }

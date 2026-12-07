@@ -44,8 +44,8 @@ struct EventRowView: View {
                     .accessibilityHidden(true)
             }
             Text(Self.title(of: event))
-                // A passed event steps its title back.
-                .foregroundStyle(passed ? Theme.secondaryInk : Theme.ink)
+                // In its category's colour, if any; a passed event steps its title back.
+                .foregroundStyle(Theme.title(Category.titleColor(of: categories), passed: passed))
                 .lineLimit(1)
                 .withCategorySymbols(categories, spacing: compact ? 2 : 4)
             Spacer(minLength: 0)

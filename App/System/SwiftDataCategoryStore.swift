@@ -107,6 +107,13 @@ final class SwiftDataCategoryStore: CategoryStore {
         try save()
     }
 
+    func setColor(_ color: RGBA?, ofCategory id: UUID) throws {
+        let records = try records(of: id)
+        let hex = color?.hexString
+        records.forEach { if $0.colorHex != hex { $0.colorHex = hex } }
+        try save()
+    }
+
     func reorderCategories(_ ids: [UUID]) throws {
         let orders = CategoryRules.reordered(categories(), first: ids)
         for record in categoryRecords() {

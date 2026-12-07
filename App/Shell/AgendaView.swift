@@ -65,18 +65,18 @@ struct AgendaView: View {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(events) { event in
                     let passed = model.hasPassed(event)
+                    let categories = categoryModel.categories(for: event.key)
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         StationMark(color: color(event.calendarID), passed: passed)
                             .frame(height: 14)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(EventRowView.title(of: event))
                                 .font(.body)
-                                .foregroundStyle(passed ? Theme.secondaryInk : Theme.ink)
+                                .foregroundStyle(Theme.title(Category.titleColor(of: categories), passed: passed))
                             Text(when(event, on: day))
                                 .font(.caption)
                                 .foregroundStyle(Theme.secondaryInk)
                                 .monospacedDigit()
-                            let categories = categoryModel.categories(for: event.key)
                             if !categories.isEmpty {
                                 CategorySymbolsView.names(categories)
                                     .font(.caption)
@@ -87,7 +87,7 @@ struct AgendaView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(EventText.spoken(event, calendar: model.calendar,
                                                          calendarTitle: model.calendarInfo(event.calendarID)?.title,
-                                                         categories: categoryModel.categories(for: event.key)))
+                                                         categories: categories))
                     .opensEventDetail(event)
                 }
             }

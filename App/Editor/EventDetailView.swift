@@ -239,7 +239,12 @@ struct EventDetailView: View {
                 Text("Žádné").foregroundStyle(Theme.secondaryInk)
             } else {
                 ForEach(assigned) { category in
-                    Label(category.name, systemImage: category.symbol)
+                    Label {
+                        Text(category.name)
+                    } icon: {
+                        Image(systemName: category.symbol)
+                            .foregroundStyle(Theme.categorySymbol(category, fallback: Theme.ink))
+                    }
                 }
             }
             if categories.categories.isEmpty {

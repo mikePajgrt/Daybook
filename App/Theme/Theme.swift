@@ -104,6 +104,30 @@ enum Theme {
         ThemeColor { p, increased in p.line(color, increased: increased) }
     }
 
+    /// An event's title: in its category's colour when it has one (`Category.titleColor`), held at 4.5:1
+    /// (7:1 under Increased Contrast) on the ground and the weekend veil; otherwise ink. A passed event's
+    /// title steps back: secondary ink, or the colour mixed toward the ground at the same strength.
+    static func title(_ categoryColor: RGBA?, passed: Bool) -> ThemeColor {
+        guard let categoryColor else { return passed ? secondaryInk : ink }
+        return ThemeColor { p, increased in p.categoryTitleOnGround(categoryColor, passed: passed, increased: increased) }
+    }
+
+    /// An event block's title, held against the block's own fill (normal or passed) for `calendarColor`.
+    static func blockTitle(_ categoryColor: RGBA?, calendarColor: RGBA, passed: Bool) -> ThemeColor {
+        guard let categoryColor else { return passed ? blockSecondaryInk : ink }
+        return ThemeColor { p, increased in
+            let fill = passed ? p.passedBlockFill(calendarColor, increased: increased)
+                              : p.blockFill(calendarColor, increased: increased)
+            return p.categoryTitle(categoryColor, on: fill, passed: passed, inBlock: true, increased: increased)
+        }
+    }
+
+    /// A category's symbol: its colour adjusted as a line is (3:1, 4.5:1 under Increased Contrast), or
+    /// `fallback` (ink or secondary ink) when it has none.
+    static func categorySymbol(_ category: Category, fallback: ThemeColor) -> ThemeColor {
+        category.color.map(line) ?? fallback
+    }
+
     /// A switch's "on" track: the white knob holds 3:1 on it in every theme. In the default theme's dark
     /// appearance ink thinned to 55% over midnight, mixed opaque: porcelain itself would leave the knob at 1.13:1.
     static let switchOn = ThemeColor { p, _ in p.switchOn }

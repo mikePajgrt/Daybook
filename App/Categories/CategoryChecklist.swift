@@ -29,6 +29,7 @@ struct CategoryChecklist: View {
             Button { selection.toggle(category.id, scope: scope) } label: {
                 HStack(spacing: 10) {
                     Image(systemName: category.symbol)
+                        .foregroundStyle(Theme.categorySymbol(category, fallback: Theme.ink))
                         .frame(width: symbolWidth)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {

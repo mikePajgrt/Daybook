@@ -4,14 +4,18 @@ import Foundation
 
 /// Demo categories and their assignments. Synthetic, deterministic.
 extension DemoData {
+    /// Děti, Cestování and Zdraví have colours (presets violet, teal, pink); Porady and Soustředěná práce
+    /// have none, so the month shows titles in both.
     public static let categories: [Category] = [
         Category(id: uuid("00000000-0000-4000-8000-000000000001"), name: "Porady", symbol: "person.2", order: 0),
         Category(id: uuid("00000000-0000-4000-8000-000000000002"), name: "Soustředěná práce",
                  symbol: "scope", order: 1),
         Category(id: uuid("00000000-0000-4000-8000-000000000003"), name: "Děti",
-                 symbol: "figure.and.child.holdinghands", order: 2),
-        Category(id: uuid("00000000-0000-4000-8000-000000000004"), name: "Cestování", symbol: "airplane", order: 3),
-        Category(id: uuid("00000000-0000-4000-8000-000000000005"), name: "Zdraví", symbol: "heart", order: 4)
+                 symbol: "figure.and.child.holdinghands", order: 2, color: Palette.calendarPresets[6]),
+        Category(id: uuid("00000000-0000-4000-8000-000000000004"), name: "Cestování", symbol: "airplane", order: 3,
+                 color: Palette.calendarPresets[4]),
+        Category(id: uuid("00000000-0000-4000-8000-000000000005"), name: "Zdraví", symbol: "heart", order: 4,
+                 color: Palette.calendarPresets[7])
     ]
 
     public static var meetingsCategoryID: UUID { categories[0].id }

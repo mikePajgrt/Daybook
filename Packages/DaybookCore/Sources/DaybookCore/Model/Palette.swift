@@ -57,6 +57,13 @@ public enum Palette {
         mix(ground, color, amount: passedLineAmount)
     }
 
+    /// The title of an event that has passed, in its category's (adjusted) colour: `amount` of it mixed
+    /// into `background` in OKLab, as secondary ink steps back, but turned to the colour's own hue, so a
+    /// blue ground does not pull a warm title toward it. Lightness and chroma from the mix, hue from the colour.
+    public static func passedTitle(_ color: RGBA, on background: RGBA, amount: Double) -> RGBA {
+        tintedFill(color, on: background, amount: amount, chromaFloor: 0)
+    }
+
     private static func tintedFill(_ color: RGBA, on ground: RGBA, amount: Double, chromaFloor: Double) -> RGBA {
         let mixed = mix(ground, color, amount: amount)
         let line = oklab(color)

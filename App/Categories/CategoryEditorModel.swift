@@ -12,8 +12,8 @@ final class CategoryEditorModel: Identifiable {
     }
 
     /// What the sheet was opened for: "Přejmenovat…" puts the cursor in the name,
-    /// "Změnit symbol…" leaves the name alone.
-    enum Focus { case name, symbol }
+    /// "Změnit symbol…" leaves the name alone, "Změnit barvu…" scrolls to the colours.
+    enum Focus { case name, symbol, color }
 
     let id = UUID()
     let mode: Mode
@@ -24,6 +24,8 @@ final class CategoryEditorModel: Identifiable {
     var symbol: String
     /// "Skrytá": its events leave the calendar views until the bar's eye reveals them.
     var isHidden: Bool
+    /// The colour of its events' titles; `nil` for "Bez barvy".
+    var color: RGBA?
     var errorMessage: String?
 
     init(mode: Mode, others: [Category], focus: Focus = .name) {
@@ -34,12 +36,14 @@ final class CategoryEditorModel: Identifiable {
         case .new:
             name = ""
             isHidden = false
+            color = nil
             symbol = CategorySymbols.offered.first { symbol in !others.contains { $0.symbol == symbol } }
                 ?? CategorySymbols.fallback
         case .edit(let category):
             name = category.name
             symbol = category.symbol
             isHidden = category.isHidden
+            color = category.color
         }
     }
 
@@ -59,7 +63,7 @@ final class CategoryEditorModel: Identifiable {
         switch mode {
         case .new: return true
         case .edit(let category): return CategoryName.normalized(name) != category.name || symbol != category.symbol
-            || isHidden != category.isHidden
+            || isHidden != category.isHidden || color != category.color
         }
     }
 

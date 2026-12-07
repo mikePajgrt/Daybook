@@ -37,6 +37,8 @@ public protocol CategoryStore: AnyObject {
     func setSymbol(_ symbol: String, ofCategory id: UUID) throws
     /// Marks the category hidden or not (`Category.isHidden`).
     func setHidden(_ isHidden: Bool, ofCategory id: UUID) throws
+    /// Gives the category a colour for its events' titles, or none (`nil`).
+    func setColor(_ color: RGBA?, ofCategory id: UUID) throws
     /// Puts the listed categories first, in that order; the rest keep their order after them.
     func reorderCategories(_ ids: [UUID]) throws
     /// Deletes a category and every assignment of it.

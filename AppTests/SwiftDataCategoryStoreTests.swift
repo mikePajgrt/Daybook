@@ -69,6 +69,19 @@ import Testing
         #expect(store.categories().first { $0.id == meetings.id }?.isHidden == true)
     }
 
+    @Test func theColourIsKeptAsHexAndReadBack() throws {
+        let container = try Self.container()
+        let store = try store(container)
+        let children = try store.createCategory(name: "Děti", symbol: "house")
+        #expect(children.color == nil)
+        let teal = Palette.calendarPresets[4]
+        try store.setColor(teal, ofCategory: children.id)
+        #expect(try self.store(container).categories().first?.color?.hexString == teal.hexString)
+        try store.setColor(nil, ofCategory: children.id)
+        #expect(try self.store(container).categories().first?.color == nil)
+        #expect(throws: CategoryStoreError.categoryNotFound) { try store.setColor(teal, ofCategory: UUID()) }
+    }
+
     /// A store written before `isHidden` existed (the same entities without that attribute, written by
     /// Core Data) opens with the current schema by lightweight migration and reads as not hidden.
     @Test func aStoreFromBeforeTheHiddenMarkOpensWithEverythingVisible() throws {
@@ -117,6 +130,7 @@ import Testing
         let store = try store(container)
         #expect(store.categories() == [Category(id: id, name: "Porady", symbol: "person.2", order: 0)])
         #expect(store.categories().first?.isHidden == false)
+        #expect(store.categories().first?.color == nil)
         try store.setHidden(true, ofCategory: id)
         #expect(try self.store(container).categories().first?.isHidden == true)
     }

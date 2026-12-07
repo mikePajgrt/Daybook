@@ -95,12 +95,14 @@ final class CategoryModel {
             case .new:
                 let made = try store.createCategory(name: editor.name, symbol: editor.symbol)
                 if editor.isHidden { try store.setHidden(true, ofCategory: made.id) }
+                if let color = editor.color { try store.setColor(color, ofCategory: made.id) }
             case .edit(let category):
                 if CategoryName.normalized(editor.name) != category.name {
                     try store.renameCategory(category.id, to: editor.name)
                 }
                 if editor.symbol != category.symbol { try store.setSymbol(editor.symbol, ofCategory: category.id) }
                 if editor.isHidden != category.isHidden { try store.setHidden(editor.isHidden, ofCategory: category.id) }
+                if editor.color != category.color { try store.setColor(editor.color, ofCategory: category.id) }
             }
             changed()
             return true

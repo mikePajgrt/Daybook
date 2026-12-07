@@ -7,10 +7,17 @@ extension RGBA {
                   b: Double(hex & 0xff) / 255, a: alpha)
     }
 
-    /// "#rrggbb", for tests and the design record.
+    /// "#rrggbb", for storing a category's colour, tests and the design record.
     public var hexString: String {
         func byte(_ v: Double) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
         return String(format: "#%02x%02x%02x", byte(r), byte(g), byte(b))
+    }
+
+    /// Reads "#rrggbb" (the "#" optional), as `hexString` writes it; `nil` for anything else.
+    public init?(hexString: String) {
+        let digits = hexString.hasPrefix("#") ? hexString.dropFirst() : Substring(hexString)
+        guard digits.count == 6, digits.allSatisfy(\.isHexDigit), let value = UInt32(digits, radix: 16) else { return nil }
+        self.init(hex: value)
     }
 
     /// WCAG contrast ratio against `other`, both taken as opaque.
@@ -23,8 +30,8 @@ extension RGBA {
 /// One appearance of a colour theme: the surfaces, the ink and what is derived from the ink. Calendar
 /// colours are not part of it; they are user data, drawn through `line(_:increased:)` on this ground.
 ///
-/// There is deliberately no accent. Hue on a calendar surface means "this calendar" (DESIGN.md, The Line
-/// Is the Only Colour Rule), so a theme brings its character through the ground, the rail, the ink and
+/// There is deliberately no accent. Hue as a line or fill means "this calendar", hue on an event title
+/// or a category symbol means "this category" (DESIGN.md, The Line Is the Only Colour Rule), so a theme brings its character through the ground, the rail, the ink and
 /// the ink of controls (`controlInk`), which may lean toward the theme's hue but stays deep (light) or
 /// pale (dark) enough to read as ink, never as a line.
 public struct ThemePalette: Hashable, Sendable {
@@ -96,6 +103,35 @@ public struct ThemePalette: Hashable, Sendable {
     /// A calendar's colour as a line on this ground (see `Palette.lineColor`).
     public func line(_ color: RGBA, increased: Bool = false) -> RGBA {
         Palette.lineColor(color, on: ground, minimumContrast: Self.lineContrast(increased: increased))
+    }
+
+    /// The contrast an event title in its category's colour keeps on the surface under it (WCAG 1.4.3,
+    /// text): 4.5:1, 7:1 under Increased Contrast.
+    public static func titleContrast(increased: Bool) -> Double { increased ? 7 : 4.5 }
+
+    /// A category's colour as an event title on `background` (the ground, or a block's fill): the line
+    /// adjustment (`Palette.lineColor`) against that surface with the text threshold, hue kept. Where
+    /// even white or black cannot reach 7:1 (a light block fill in a grey dark theme) it goes as far as
+    /// the surface allows. Once the event has passed the title steps back as secondary ink does: the
+    /// adjusted colour mixed into the background in OKLab at the secondary strength (block secondary
+    /// inside a block) in its own hue (`Palette.passedTitle`), then adjusted again only as far as it
+    /// needs to hold 3:1 (4.5:1 under Increased Contrast).
+    public func categoryTitle(_ color: RGBA, on background: RGBA, passed: Bool = false, inBlock: Bool = false,
+                              increased: Bool = false) -> RGBA {
+        let full = Palette.lineColor(color, on: background, minimumContrast: Self.titleContrast(increased: increased))
+        guard passed else { return full }
+        let strength = inBlock ? (increased ? Self.blockSecondaryOpacityIncreased : Self.blockSecondaryOpacity)
+                               : (increased ? secondaryOpacityIncreased : secondaryOpacity)
+        return Palette.lineColor(Palette.passedTitle(full, on: background, amount: strength), on: background,
+                                 minimumContrast: Self.lineContrast(increased: increased))
+    }
+
+    /// A category's colour as an event title on the ground, holding its contrast on the weekend veil too
+    /// (month, agenda, day sheet, search).
+    public func categoryTitleOnGround(_ color: RGBA, passed: Bool = false, increased: Bool = false) -> RGBA {
+        let title = categoryTitle(color, on: ground, passed: passed, increased: increased)
+        let minimum = passed ? Self.lineContrast(increased: increased) : Self.titleContrast(increased: increased)
+        return Palette.lineColor(title, on: weekend.composited(over: ground), minimumContrast: minimum)
     }
 
     /// The fill of an event block: the adjusted line mixed into this ground (see `Palette.blockFill`).

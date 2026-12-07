@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The sidebar's "Kategorie" section: each category with its symbol and a checkbox, then
 /// "Bez kategorie"; together they are the category filter. Then "Nová kategorie" and where
-/// categories are kept. Categories carry no colour: the checkbox is ink, the symbol tells them apart.
+/// categories are kept. The checkbox is ink; the symbol tells categories apart, drawn in the category's
+/// colour when it has one.
 struct CategorySidebarSection: View {
     @Environment(CategoryModel.self) private var categories
     var rowBackground: ThemeColor?
@@ -17,7 +18,7 @@ struct CategorySidebarSection: View {
             ForEach(categories.categories) { category in
                 // A tap on the row switches the filter; the trailing button offers the same management
                 // as the context menu, so it is findable without a long press or a secondary click.
-                FilterToggleRow(title: category.name, symbol: category.symbol,
+                FilterToggleRow(title: category.name, symbol: category.symbol, symbolColor: category.color,
                                 isOn: categories.filter.isOn(category.id), isMarkedHidden: category.isHidden,
                                 hasMenu: true) {
                     categories.toggle(category)
@@ -46,7 +47,7 @@ struct CategorySidebarSection: View {
             }
             .onMove { categories.move(fromOffsets: $0, toOffset: $1) }
 
-            FilterToggleRow(title: CategoryText.uncategorized, symbol: "tag.slash",
+            FilterToggleRow(title: CategoryText.uncategorized, symbol: "tag.slash", symbolColor: nil,
                             isOn: categories.filter.showsUncategorized, isMarkedHidden: false, hasMenu: false) {
                 categories.toggleUncategorized()
             } menu: {
@@ -78,10 +79,11 @@ struct CategorySidebarSection: View {
 }
 
 extension CategorySidebarSection {
-    /// Rename, symbol, hidden, show only, show all, delete: on the row's menu button and its context menu.
+    /// Rename, symbol, colour, hidden, show only, show all, delete: on the row's menu button and its context menu.
     @ViewBuilder func manageItems(_ category: Category) -> some View {
         Button("Přejmenovat…", systemImage: "pencil") { categories.beginEditing(category, focus: .name) }
         Button("Změnit symbol…", systemImage: "square.grid.2x2") { categories.beginEditing(category, focus: .symbol) }
+        Button("Změnit barvu…", systemImage: "paintpalette") { categories.beginEditing(category, focus: .color) }
         // The same mark as the editor's switch; the menu shows it checked while the category is hidden.
         Toggle("Skrytá", systemImage: category.isHidden ? "eye.slash" : "eye",
                isOn: Binding(get: { category.isHidden }, set: { categories.setHidden(category, $0) }))
@@ -110,13 +112,16 @@ struct AddRowLabel: View {
     }
 }
 
-/// A filter row for a category or "Bez kategorie": checkbox in ink, symbol, the name in its own column,
+/// A filter row for a category or "Bez kategorie": checkbox in ink, symbol (in the category's colour when
+/// it has one), the name in its own column,
 /// a closed eye when the category is marked hidden, and the row's menu button. One layout and one type
 /// width for every row; a name wraps only between words, and condenses only when a single word is wider than its column. At accessibility sizes the menu button joins the
 /// checkbox's line and the name goes below it with the row's whole width.
 private struct FilterToggleRow<MenuButton: View>: View {
     let title: String
     let symbol: String
+    /// The category's colour, drawn through the line adjustment; `nil` draws the symbol in ink.
+    let symbolColor: RGBA?
     let isOn: Bool
     /// The category is marked hidden: a closed eye after the name, so it is told by symbol, not by tone.
     let isMarkedHidden: Bool
@@ -191,7 +196,7 @@ private struct FilterToggleRow<MenuButton: View>: View {
 
     private var symbolImage: some View {
         Image(systemName: symbol)
-            .foregroundStyle(isOn ? Theme.ink : Theme.secondaryInk)
+            .foregroundStyle(symbolColor.map(Theme.line) ?? (isOn ? Theme.ink : Theme.secondaryInk))
             .accessibilityHidden(true)
     }
 

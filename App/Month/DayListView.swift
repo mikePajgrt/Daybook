@@ -19,6 +19,7 @@ struct DayListView: View {
             ForEach(events) { event in
                 let info = model.calendarInfo(event.calendarID)
                 let passed = model.hasPassed(event)
+                let categories = categoryModel.categories(for: event.key)
                 HStack(spacing: 12) {
                     // The same mark as everywhere: a piece of the calendar's line with the event's station.
                     StationMark(color: Theme.line(info?.color ?? Theme.fallbackLine), passed: passed)
@@ -26,11 +27,10 @@ struct DayListView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(EventRowView.title(of: event))
                             .font(.body)
-                            .foregroundStyle(passed ? Theme.secondaryInk : Theme.ink)
+                            .foregroundStyle(Theme.title(Category.titleColor(of: categories), passed: passed))
                         Text([when(event), info?.title].compactMap { $0 }.joined(separator: " · "))
                             .font(.subheadline)
                             .foregroundStyle(Theme.secondaryInk)
-                        let categories = categoryModel.categories(for: event.key)
                         if !categories.isEmpty {
                             CategorySymbolsView.names(categories)
                                 .font(.subheadline)

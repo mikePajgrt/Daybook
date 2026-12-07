@@ -292,7 +292,7 @@ struct SpanView: View {
                 .font(.caption2.weight(.semibold))
                 .fontWidth(compact ? .condensed : .standard)
                 .lineLimit(1)
-                .foregroundStyle(passed ? Theme.secondaryInk : Theme.ink)
+                .foregroundStyle(Theme.title(Category.titleColor(of: categories), passed: passed))
                 .withCategorySymbols(categories, spacing: 3)
                 .font(.caption2)
                 .layoutPriority(1)

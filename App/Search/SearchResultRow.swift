@@ -2,8 +2,8 @@ import DaybookCore
 import SwiftUI
 
 /// One search result: the calendar as line and station, the title with the matched letters set in
-/// a heavier weight (never in a colour: colour belongs to calendars), then date and time, the
-/// calendar's name and the event's category symbols.
+/// a heavier weight (never in a colour of its own; the title takes its category's colour as everywhere),
+/// then date and time, the calendar's name and the event's category symbols.
 struct SearchResultRow: View {
     @Environment(AppModel.self) private var model
     @Environment(CategoryModel.self) private var categoryModel
@@ -19,7 +19,8 @@ struct SearchResultRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(emphasised(EventRowView.title(of: event)))
                     .font(.body)
-                    .foregroundStyle(event.title.isEmpty ? Theme.secondaryInk : Theme.ink)
+                    .foregroundStyle(event.title.isEmpty ? Theme.secondaryInk
+                                                         : Theme.title(Category.titleColor(of: categories), passed: false))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(when)
                     .font(.subheadline)

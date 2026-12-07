@@ -171,7 +171,7 @@ components:
 
 **Creative North Star: "The Midnight Transit Diagram"**
 
-Daybook draws a calendar the way a network map draws a city. Each calendar is a line in its own colour, each event is a station dot on that line, an event that lasts a day or more is a horizontal line with rounded ends, and today is the interchange circle. The ground is one flat colour, midnight blue in the dark appearance and porcelain in the light one, and the two swap roles as ink. There is no brand accent: every hue on screen belongs to a calendar, and categories, which cut across calendars, are told apart by symbol, never by colour.
+Daybook draws a calendar the way a network map draws a city. Each calendar is a line in its own colour, each event is a station dot on that line, an event that lasts a day or more is a horizontal line with rounded ends, and today is the interchange circle. The ground is one flat colour, midnight blue in the dark appearance and porcelain in the light one, and the two swap roles as ink. There is no brand accent: every line and fill belongs to a calendar. Categories, which cut across calendars, are told apart by symbol; a category may also have a colour, and then its events' titles and its symbol are written in it, never its lines or fills.
 
 The system is dense and quiet. Month rows take the height of their fullest day, time-grid strips grow with their lanes, and no day ends in a count of hidden events. Type is the system face at Dynamic Type text styles with tabular figures; it condenses only when a column or a single word cannot fit, and at accessibility sizes the grids give way to full-width agenda rows. Structure comes from hairlines and one step of tonal depth between ground and rail. Controls, bars, sheets and menus are the platform's own (Liquid Glass on iOS 26 and macOS 26), tinted with ink.
 
@@ -179,7 +179,7 @@ This record describes the SwiftUI build on branch m5-search-polish (commit eea22
 
 **Key Characteristics:**
 - Two grounds, one ink each, swapped between appearances; no brand accent.
-- Calendar colour appears only as line (3 pt segment, 8 pt horizontal line, a coloured checkbox, a swatch) and as the tinted fill of a time-grid block.
+- Calendar colour appears only as line (3 pt segment, 8 pt horizontal line, a coloured checkbox, a swatch) and as the tinted fill of a time-grid block; a category's colour only as event titles and its symbol.
 - One mark everywhere an event stands for itself: the station mark (month row, block, agenda, day sheet, detail, search).
 - Every event is on screen; rows grow, strips grow, views scroll.
 - System type, tabular figures, condensed width only when a column or a single word cannot fit.
@@ -188,7 +188,7 @@ This record describes the SwiftUI build on branch m5-search-polish (commit eea22
 
 ## Colors
 
-A two-colour world: midnight and porcelain carry every surface and every word, and the calendars bring the rest.
+A two-colour world: midnight and porcelain carry every surface and almost every word; the calendars bring the lines and fills, and coloured categories the titles of their events.
 
 ### Primary
 - **Midnight** (`midnight`): the ground of the dark appearance and the ink of the light one; fill of the interchange circle in light.
@@ -213,16 +213,25 @@ Line colours are not tokens; they come from the system calendar store and the us
 - **Block fill.** The adjusted line mixed 22% into the ground in OKLab, then turned to the line's own hue with at least 0.045 OKLab chroma. Lightness comes from the mix, hue from the line, so a warm colour does not go grey on midnight and every chromatic calendar's fill is recognisably its own. Greys (chroma under 0.04) keep the plain mix. Opaque.
 - **Passed fills.** The block of an event that has passed uses the same rule at half strength: 11% mix, 0.0225 chroma floor. A span line that has wholly passed is the adjusted line mixed 50% into the ground in OKLab, opaque; under Increased Contrast it keeps the full line.
 
+### Category colours (user data)
+A category has no colour (`nil`, "Bez barvy") or one chosen from the same eight presets or the system colour picker. Stored as "#rrggbb" in `CategoryRecord.colorHex` (CloudKit `CD_colorHex`), synced with the category.
+
+- **Which colour.** An event takes the colour of the first of its categories that has one, in sidebar order (the order its symbols are drawn in). No category, or none with a colour: the title is drawn as before.
+- **Title adjustment.** Never drawn raw. The line adjustment, with the text threshold, against the surface the title sits on: 4.5:1, 7:1 under Increased Contrast. On the ground (month, span titles, agenda, day sheet and search rows) it holds on the weekend veil too; in a block it holds on that block's Own Hue Fill (or its passed fill). Where even white or black cannot reach 7:1 (light fills in grey dark themes) it goes as far as the surface allows. Hue is kept.
+- **Symbol.** The category's SF Symbol takes the colour through `Theme.line` (3:1, 4.5:1 under Increased Contrast) in the rail row, the category editor's name row, the detail's category list and the event category checklists. Symbols after titles and in supporting lines stay in secondary ink.
+
 ### Named Rules
-**The Line Is the Only Colour Rule.** Hue on a calendar surface means "this calendar" and nothing else. Selection, today, the current time, search matches, filter state and category identity are drawn in ink, weight or symbol. The only other hue is the platform's destructive and error red on delete actions and form errors.
+**The Line Is the Only Colour Rule.** Hue as a line or a fill means "this calendar"; hue on an event title or a category symbol means "this category"; nothing else takes a hue. Selection, today, the current time, search matches and filter state are drawn in ink, weight or symbol. The only other hue is the platform's destructive and error red on delete actions and form errors.
+
+**The Title Contrast Rule.** A title in a category's colour holds 4.5:1 (7:1 under Increased Contrast) against the surface it is drawn on, by OKLab lightness alone; a passed one 3:1 (4.5:1).
 
 **The Three to One Rule.** Every calendar line holds 3:1 against the ground in the appearance on screen, 4.5:1 under Increased Contrast, by lightness alone; hue never changes.
 
 **The Own Hue Fill Rule.** A calendar colour used as a fill is mixed 22% into the ground in OKLab and given at least 0.045 chroma in the line's hue. Never transparency, never an sRGB mix, never full strength.
 
-**The Passed Station Rule.** An event has passed when its end is at or before now (a zero-length event when its start is), and an all-day event when its last day is before today; an event in progress has not passed. It is drawn by hollowing the station (the ring and the line stay at full strength, the centre shows the surface behind it) and stepping the title to secondary ink, never by a hue, a grey wash or a veil over the cell. Passed blocks take an 11% fill with a 0.0225 chroma floor; a wholly passed span line is mixed 50% into the ground. That span line is the one stated exception to The Three to One Rule, and only outside Increased Contrast, where it stays at full strength.
+**The Passed Station Rule.** An event has passed when its end is at or before now (a zero-length event when its start is), and an all-day event when its last day is before today; an event in progress has not passed. It is drawn by hollowing the station (the ring and the line stay at full strength, the centre shows the surface behind it) and stepping the title to secondary ink, never by a hue, a grey wash or a veil over the cell. A title in a category's colour steps back in its own hue: the adjusted colour mixed into its surface in OKLab at the secondary-ink strength (62%, 80% under Increased Contrast; 80% and 90% in blocks), turned back to its own hue, then lightened or darkened only as far as it needs to hold 3:1 (4.5:1 under Increased Contrast). The hollow station stays the main carrier of "passed". Passed blocks take an 11% fill with a 0.0225 chroma floor; a wholly passed span line is mixed 50% into the ground. That span line is the one stated exception to The Three to One Rule, and only outside Increased Contrast, where it stays at full strength.
 
-**The Colour Plus Name Rule.** A calendar is never identified by colour alone: rail rows, picker rows, the detail's calendar row, day-sheet and search rows, and VoiceOver labels carry its title beside its colour.
+**The Colour Plus Name Rule.** A calendar is never identified by colour alone: rail rows, picker rows, the detail's calendar row, day-sheet and search rows, and VoiceOver labels carry its title beside its colour. A category's colour never replaces its symbols and names, which stay where they were; VoiceOver labels of events do not mention colour.
 
 ## Typography
 
@@ -315,20 +324,20 @@ The geometry is a diagram's: straight segments, true circles, small radii only w
 The signature. A 3 pt piece of the calendar's line with a 7 pt station dot centred on it. It stands for an event in month rows, the agenda, the day sheet, search results, and the detail's calendar row (22 pt tall there); in a block the dot sits 4 pt from the top. A passed event's station is hollow (see Passed Stations).
 
 ### Event Row
-One 17 pt line: station mark, time in secondary ink (in the "00:00" slot), title in ink, then the event's category symbols when title and symbols fit together. Inset 8 pt, gaps 6 pt; under 130 pt columns inset 4 pt, gaps 4 pt, no time, condensed type. Rows on days of the neighbouring month are drawn the same; only a passed event steps back.
+One 17 pt line: station mark, time in secondary ink (in the "00:00" slot), title in ink (or its category's colour), then the event's category symbols when title and symbols fit together. Inset 8 pt, gaps 6 pt; under 130 pt columns inset 4 pt, gaps 4 pt, no time, condensed type. Rows on days of the neighbouring month are drawn the same; only a passed event steps back.
 
 ### Span Line
 An all-day or multi-day event: a short stub (10 pt, 6 pt narrow), the title set into it in semibold micro type with category symbols when they fit, then the line runs on to the event's end. A one-day event is the stub and title alone.
 
 ### Event Block
-A timed event in week and day: the line down the left edge (inset 2 pt) with a station dot at the top, on the Own Hue Fill. Title semibold label in ink, wrapping between words as many lines as the block holds; time and place in micro type and block secondary ink, category symbols after the time where both fit. Condensed as a grid, not per block.
+A timed event in week and day: the line down the left edge (inset 2 pt) with a station dot at the top, on the Own Hue Fill. Title semibold label in ink (or its category's colour, held against this block's fill), wrapping between words as many lines as the block holds; time and place in micro type and block secondary ink, category symbols after the time where both fit. Condensed as a grid, not per block.
 
 ### Now Line
 On today's column: an 11 pt interchange circle and a 2 pt ink line, updated every minute. The month has no now line: its rows take their height only from events, so today's cell splits into passed and upcoming rows by the passed treatment alone.
 
 ### Passed Stations
 An event that is over (The Passed Station Rule) keeps its place and its line; only its station and title step back.
-- **Month row, agenda, day sheet:** hollow station, title in secondary ink, time and category symbols unchanged. The same on a day of the neighbouring month, whose events are otherwise in full ink: there only the day number takes outside ink, so the neighbouring month (day numbers) and the past (events) stay distinct.
+- **Month row, agenda, day sheet:** hollow station, title in secondary ink (a coloured title steps back in its hue, see The Passed Station Rule), time and category symbols unchanged. The same on a day of the neighbouring month, whose events are otherwise in full ink: there only the day number takes outside ink, so the neighbouring month (day numbers) and the past (events) stay distinct.
 - **Span line:** wholly passed, the line is the 50% passed mix and the title is in secondary ink; under Increased Contrast only the title changes. A span still in progress is unchanged.
 - **Event block:** hollow station, title in block secondary ink (still semibold), the passed 11% fill; the left-edge line stays at full strength. Text holds 4.5:1 on it.
 - **Clock:** demo mode judges against its fixed time; otherwise the app checks at each minute and on return to the app, and redraws only when an event actually changed state. No animation.
@@ -337,12 +346,12 @@ An event that is over (The Passed Station Rule) keeps its place and its line; on
 
 ### Rail Rows
 - **Calendar:** a large checkbox symbol (filled square with check when on, empty square when off) in the calendar's adjusted line colour, the name in ink (secondary ink when off), "sdílený" under it in caption, a lock in the trailing column for read-only calendars. One tap toggles; the context menu offers show only, show all and change colour.
-- **Category:** the checkbox in ink (secondary when off), the category's symbol in a 22 pt column, the name wrapping between words, and a `ellipsis.circle` menu button in secondary ink in the trailing column offering rename, change symbol, "Skrytá", show only, show all and delete (the same items as the context menu). A category marked hidden carries an `eye.slash` in secondary ink after its name, on or off. "Bez kategorie" has the same columns and no menu.
+- **Category:** the checkbox in ink (secondary when off), the category's symbol in a 22 pt column (in the category's adjusted colour when it has one, on or off; otherwise ink, secondary when off), the name wrapping between words in ink, and a `ellipsis.circle` menu button in secondary ink in the trailing column offering rename, change symbol, change colour, "Skrytá", show only, show all and delete (the same items as the context menu). A category marked hidden carries an `eye.slash` in secondary ink after its name, on or off. "Bez kategorie" has the same columns and no menu.
 - **Add row:** a plus in a 24 pt column, 8 pt gap, the title in its own column wrapping between words, in ink.
 - **Not saved:** when categories cannot sync, a warning row at the top of the categories section (and atop the category editor): a filled triangle and a semibold title in ink, the advice in secondary ink. It replaces the sync footer.
 
 ### Category Symbols
-Categories carry no colour. After a title (month row, span, block, search row) their SF Symbols are drawn filled, in secondary ink (block secondary ink in blocks), only when title and symbols fit whole; they never take room from the title. In full-width rows and the detail, symbol and name are written together.
+After a title (month row, span, block, search row) a category's SF Symbols are drawn filled, in secondary ink (block secondary ink in blocks), whatever the category's colour, only when title and symbols fit whole; they never take room from the title. In full-width rows (agenda, day sheet) symbol and name are written together as a supporting line in secondary ink; in the detail's category list and the category checklists the symbol takes the category's colour (see Category colours) and the name stays ink.
 
 ### Interchange Circle
 Today's number reversed out of a filled ink circle. On a calendar surface nothing else is a filled ink shape.
@@ -351,10 +360,10 @@ Today's number reversed out of a filled ink circle. On a calendar surface nothin
 A small month drawn in the system's marks: 32 pt cells (44 pt targets on touch), today in the interchange circle, the shown day in an ink ring, both bold; neighbouring days in outside ink; chevrons page the month. Beside the day on its rail-coloured panel, or at the top of the rail.
 
 ### Search Results
-Results grouped by day on the rail backdrop, rows in the ground colour; upcoming days first, then past days under a "Dříve" heading. A row: station mark, title with matched letters in semibold, the time (or "Celý den", or both dates), the place, a matched fragment from a note or attendee after a small symbol (one line, tail ellipsis), then the calendar's name and the category symbols, all supporting lines in secondary ink. A switch above the results includes switched-off calendars and categories; with no results, the empty state offers it as a bordered ink button.
+Results grouped by day on the rail backdrop, rows in the ground colour; upcoming days first, then past days under a "Dříve" heading. A row: station mark, title (in its category's colour when it has one) with matched letters in semibold, the time (or "Celý den", or both dates), the place, a matched fragment from a note or attendee after a small symbol (one line, tail ellipsis), then the calendar's name and the category symbols, all supporting lines in secondary ink. A switch above the results includes switched-off calendars and categories; with no results, the empty state offers it as a bordered ink button.
 
 ### Sheets, Popover and Forms
-Day sheet, calendars sheet, event editor, calendar editor, category editor: rail backdrop, rows in ground, platform grouped style, Cancel and confirm in the bar. Event detail: on the ground, popover on Mac and iPad, sheet on iPhone. Its title is bold title type; facts are rows of a secondary-ink symbol and a value; the calendar is a station mark beside its name and account; section labels are semibold label type in secondary ink; links are ink and underlined. The category editor holds the "Skrytá" switch (its label's eye open or closed with the state) between the symbols and storage; in event category lists a hidden category's name is followed by `eye.slash`.
+Day sheet, calendars sheet, event editor, calendar editor, category editor: rail backdrop, rows in ground, platform grouped style, Cancel and confirm in the bar. Event detail: on the ground, popover on Mac and iPad, sheet on iPhone. Its title is bold title type; facts are rows of a secondary-ink symbol and a value; the calendar is a station mark beside its name and account; section labels are semibold label type in secondary ink; links are ink and underlined. The category editor: name (the chosen symbol before the field in the chosen colour), symbols, "Barva" (a labelled "Bez barvy" choice with an empty crossed swatch, then the Line Swatch presets and the system colour picker; "Změnit barvu…" opens the editor scrolled to it), the "Skrytá" switch (its label's eye open or closed with the state), storage; in event category lists a hidden category's name is followed by `eye.slash`.
 
 ### Buttons and Switches
 - **Ink bordered:** the platform's bordered button tinted with ink (Upravit, Pozvat účastníky, Nový kalendář, the search empty state).
@@ -364,7 +373,7 @@ Day sheet, calendars sheet, event editor, calendar editor, category editor: rail
 - **Switches:** tinted Switch On.
 
 ### Line Swatch
-28 pt circles of the presets in 44 pt targets, one row of eight where the form is wide enough, else two of four; the chosen one in a 2 pt ink ring. In menus and pickers a 12 pt dot of the adjusted line colour precedes the calendar's name.
+28 pt circles of the presets in 44 pt targets, one row of eight where the form is wide enough, else two of four; the chosen one in a 2 pt ink ring. For a category, a "Bez barvy" row comes first: an empty swatch crossed by a secondary-ink rule, ringed when chosen, with its name beside it. In menus and pickers a 12 pt dot of the adjusted line colour precedes the calendar's name.
 
 ### First Run
 The interchange mark (76 pt, scaling with title2, at most 120 pt), a bold title2 headline, the explanation in secondary ink, centred in a 440 pt measure, and the ink prominent button below. When it does not fit (accessibility sizes) the text scrolls and the button stays pinned at the bottom on the ground above a rule. The same diagram, drawn by `scripts/make-app-icon.swift`, is the app icon: midnight tile, red, green and blue preset lines with white stations, a porcelain interchange circle.
@@ -375,7 +384,7 @@ Platform motion only. Switching a calendar or category re-lays out with the syst
 ## Do's and Don'ts
 
 ### Do:
-- **Do** draw calendar colour only as line, checkbox, swatch or the Own Hue Fill, always through the line adjustment for the ground on screen.
+- **Do** draw calendar colour only as line, checkbox, swatch or the Own Hue Fill, always through the line adjustment for the ground on screen; category colour only as event titles and category symbols.
 - **Do** mark selection, today, the current time, search matches and filter state in ink, weight or symbol.
 - **Do** use the station mark wherever a row stands for one event.
 - **Do** put new list sheets on the rail colour with rows in the ground colour; reading surfaces (the detail) go on the ground.
@@ -384,12 +393,13 @@ Platform motion only. Switching a calendar or category re-lays out with the syst
 - **Do** provide the agenda fallback for any new grid at accessibility sizes.
 - **Do** give every adaptive colour an Increased Contrast value, and check text on a block against 4.5:1 and any new preset against 3:1 on both grounds.
 - **Do** build new metrics as scaled metrics tied to a text style.
-- **Do** mark an event that has passed by hollowing its station and stepping its title to secondary ink.
+- **Do** mark an event that has passed by hollowing its station and stepping its title to secondary ink, or a coloured title back toward its surface in its own hue, holding 3:1 (4.5:1 under Increased Contrast).
+- **Do** draw a category's colour on a title only through the title adjustment against the surface it sits on: 4.5:1, 7:1 under Increased Contrast.
 
 ### Don't:
 - **Don't** hide events behind a count, a dot or a "more" link in any view.
 - **Don't** give the interface a hue of its own; a blue control or highlight reads as a calendar line.
-- **Don't** give categories colours; they are told apart by symbol.
+- **Don't** draw a category's colour as a line, fill, checkbox or tint of supporting text, or let it replace the category's symbol or name.
 - **Don't** fill with a calendar colour at full strength, by opacity, or by an sRGB mix.
 - **Don't** grey out, veil or recolour past days or events, and don't add a now line to the month.
 - **Don't** add shadows, gradients or a third surface tone.

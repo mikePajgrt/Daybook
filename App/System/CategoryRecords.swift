@@ -18,6 +18,9 @@ final class CategoryRecord {
     /// Added after 0.2.5. Defaulted, so stores and synced records from before it read as not hidden
     /// (a lightweight migration; CloudKit gets the new CD_isHidden field the same way).
     var isHidden: Bool = false
+    /// Added after 0.2.6: the colour of its events' titles as "#rrggbb", `nil` for none. Optional, so
+    /// stores and synced records from before it read as without a colour (CloudKit: CD_colorHex).
+    var colorHex: String? = nil
 
     init(_ category: Category) {
         identifier = category.id
@@ -25,9 +28,13 @@ final class CategoryRecord {
         symbol = category.symbol
         order = category.order
         isHidden = category.isHidden
+        colorHex = category.color?.hexString
     }
 
-    var value: Category { Category(id: identifier, name: name, symbol: symbol, order: order, isHidden: isHidden) }
+    var value: Category {
+        Category(id: identifier, name: name, symbol: symbol, order: order, isHidden: isHidden,
+                 color: colorHex.flatMap(RGBA.init(hexString:)))
+    }
 }
 
 @Model

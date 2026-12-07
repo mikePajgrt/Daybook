@@ -339,6 +339,16 @@
         }
       }
     },
+    "Bez barvy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No colour"
+          }
+        }
+      }
+    },
     "Bez jména": {
       "localizations": {
         "en": {
@@ -897,16 +907,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Categories are added to this event only. The whole series' categories stay."
-          }
-        }
-      }
-    },
-    "Kategorie se rozlišují symbolem, ne barvou. Barvu mají kalendáře.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Categories are told apart by symbol, not colour. Colour belongs to calendars."
           }
         }
       }
@@ -1565,6 +1565,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Title"
+          }
+        }
+      }
+    },
+    "Názvy událostí s touto kategorií se píšou její barvou. Čára a výplň události zůstávají v barvě kalendáře.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titles of events with this category are written in its colour. The event’s line and fill keep the calendar’s colour."
           }
         }
       }
