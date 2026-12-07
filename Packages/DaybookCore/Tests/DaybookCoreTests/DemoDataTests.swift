@@ -158,4 +158,51 @@ import Testing
         #expect(!august.isEmpty && !february.isEmpty)
         #expect(all.filter { $0.key.externalID == DemoData.detailedEventID }.count == 1)
     }
+
+    // MARK: English
+
+    @Test func theLanguageFollowsTheAppsLocalization() {
+        #expect(DemoData.Language(localization: "en") == .english)
+        #expect(DemoData.Language(localization: "en-GB") == .english)
+        #expect(DemoData.Language(localization: "cs") == .czech)
+        #expect(DemoData.Language(localization: nil) == .czech)
+    }
+
+    /// Every word of the demo content has an English counterpart: no Czech in English captures.
+    @Test func everyCzechTextHasAnEnglishCounterpart() {
+        let events = DemoData.events(month: november, radius: DemoData.monthRadius, calendar: cal)
+        let texts = events.flatMap { [$0.title, $0.location, $0.notes] + $0.attendees.map(\.name) }.compactMap { $0 }
+            + DemoData.calendars.map(\.title) + DemoData.categories.flatMap { [$0.name] + $0.prefixes }
+        for text in Set(texts) { #expect(DemoData.english[text] != nil, "\(text)") }
+    }
+
+    /// The same events at the same times in the same calendars, only the words differ.
+    @Test func theEnglishMonthIsTheCzechMonthTranslated() {
+        let czech = DemoData.events(month: november, radius: DemoData.monthRadius, calendar: cal)
+        let english = DemoData.events(month: november, radius: DemoData.monthRadius, calendar: cal, language: .english)
+        let byKey = Dictionary(uniqueKeysWithValues: english.map { ($0.key, $0) })
+        #expect(english.count == czech.count)
+        for event in czech {
+            let other = byKey[event.key]
+            #expect(other?.title == DemoData.english[event.title], "\(event.title)")
+            #expect(other?.calendarID == event.calendarID && other?.start == event.start && other?.end == event.end)
+            #expect(other?.status == event.status && other?.recurrence == event.recurrence)
+        }
+        let store = DemoData.store(month: november, calendar: cal, language: .english)
+        #expect(store.calendars().map(\.title) == ["Work", "Personal", "Public holidays", "Family", "Product team"])
+    }
+
+    @Test func englishCategoriesKeepTheirAssignmentsColoursAndPrefixes() throws {
+        let czech = DemoData.categoryStore(month: november, calendar: cal)
+        let english = DemoData.categoryStore(month: november, calendar: cal, language: .english)
+        #expect(english.categories().map(\.name) == ["Meetings", "Focus time", "Kids", "Travel", "Health"])
+        #expect(english.categories().map(\.id) == czech.categories().map(\.id))
+        #expect(english.categories().map(\.color) == czech.categories().map(\.color))
+        #expect(english.assignments() == czech.assignments())
+        let kids = try #require(english.categories().first { $0.id == DemoData.childrenCategoryID })
+        #expect(kids.prefixes == ["Jake:", "Emma:"])
+        // The prefixes still name the children's events.
+        let events = DemoData.events(month: november, calendar: cal, language: .english)
+        #expect(events.contains { $0.title.hasPrefix("Emma:") } && events.contains { $0.title.hasPrefix("Jake:") })
+    }
 }

@@ -23,6 +23,7 @@ extension DemoData {
     public static var meetingsCategoryID: UUID { categories[0].id }
     public static var focusCategoryID: UUID { categories[1].id }
     public static var childrenCategoryID: UUID { categories[2].id }
+    public static var travelCategoryID: UUID { categories[3].id }
 
     /// A read-only calendar's event that carries a category (on the month's 17th).
     public static let readOnlyCategorizedEventID = "demo-outage"
@@ -65,9 +66,11 @@ extension DemoData {
         return result
     }
 
-    public static func categoryStore(month: Date, calendar: Calendar,
-                                     syncState: CategorySyncState = .localOnly) -> InMemoryCategoryStore {
-        InMemoryCategoryStore(categories: categories, assignments: categoryAssignments(month: month, calendar: calendar),
+    /// The categories named in `language`; the assignments are the same in either language.
+    public static func categoryStore(month: Date, calendar: Calendar, syncState: CategorySyncState = .localOnly,
+                                     language: Language = .czech) -> InMemoryCategoryStore {
+        InMemoryCategoryStore(categories: categories(in: language),
+                              assignments: categoryAssignments(month: month, calendar: calendar),
                               syncState: syncState)
     }
 }

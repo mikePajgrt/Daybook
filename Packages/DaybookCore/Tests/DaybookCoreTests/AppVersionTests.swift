@@ -20,4 +20,9 @@ import Testing
                                        "DaybookCommit": "$(DAYBOOK_COMMIT)"]) == "0.1.0 (2)")
         #expect(AppVersion.text(info: [:]) == "")
     }
+
+    @Test func copyrightComesFromTheInfoPlist() {
+        #expect(AppVersion.copyright(info: ["NSHumanReadableCopyright": "© 2026 Michal Pajgrt"]) == "© 2026 Michal Pajgrt")
+        #expect(AppVersion.copyright(info: [:]) == "")
+    }
 }

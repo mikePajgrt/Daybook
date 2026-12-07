@@ -66,7 +66,8 @@ public enum DemoData {
         }
     }
 
-    public static func events(month: Date, calendar: Calendar) -> [EventInfo] {
+    /// The demo month's events, their words in `language` (the same events in either language).
+    public static func events(month: Date, calendar: Calendar, language: Language = .czech) -> [EventInfo] {
         let parts = calendar.dateComponents([.year, .month], from: month)
         var generator = Generator(state: UInt64((parts.year ?? 2026) * 100 + (parts.month ?? 1)))
         let days = MonthLayout.weeks(containing: month, calendar: calendar).flatMap { $0 }
@@ -149,19 +150,20 @@ public enum DemoData {
                                     timeZoneID: calendar.timeZone.identifier))
         }
 
-        return result.sorted { ($0.start, $0.title) < ($1.start, $1.title) }
+        return result.map { translated($0, into: language) }.sorted { ($0.start, $0.title) < ($1.start, $1.title) }
     }
 
     /// The month's events (exactly `events(month:calendar:)`) and generated days of `radius` months
     /// either side, so the month scrolls into its neighbours and search finds past and future events.
     /// Neighbouring days are keyed apart from the month's own.
-    public static func events(month: Date, radius: Int, calendar: Calendar) -> [EventInfo] {
-        var result = events(month: month, calendar: calendar)
+    public static func events(month: Date, radius: Int, calendar: Calendar,
+                              language: Language = .czech) -> [EventInfo] {
+        var result = events(month: month, calendar: calendar, language: language)
         let covered = Period.interval(.month, containing: month, calendar: calendar)
         for offset in -radius...radius where offset != 0 {
             guard let other = calendar.date(byAdding: .month, value: offset, to: month),
                   let otherMonth = calendar.dateInterval(of: .month, for: other) else { continue }
-            for event in events(month: other, calendar: calendar) where event.recurrence == nil {
+            for event in events(month: other, calendar: calendar, language: language) where event.recurrence == nil {
                 let day = calendar.startOfDay(for: event.start)
                 // Only the other month's own days, and none the central month already fills. The fixed
                 // timed cases (the detailed event, the overlap, the night shift) stay in the central month.
@@ -178,8 +180,10 @@ public enum DemoData {
     /// How many months either side of the demo month have events.
     public static let monthRadius = 3
 
-    public static func store(month: Date, calendar: Calendar, access: CalendarAccess = .granted) -> InMemoryCalendarStore {
-        InMemoryCalendarStore(calendars: calendars, events: events(month: month, radius: monthRadius, calendar: calendar),
+    public static func store(month: Date, calendar: Calendar, access: CalendarAccess = .granted,
+                             language: Language = .czech) -> InMemoryCalendarStore {
+        InMemoryCalendarStore(calendars: calendars(in: language),
+                              events: events(month: month, radius: monthRadius, calendar: calendar, language: language),
                               access: access, sources: sources, defaultCalendarID: defaultCalendarID, calendar: calendar)
     }
 }

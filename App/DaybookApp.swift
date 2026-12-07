@@ -49,9 +49,15 @@ struct DaybookApp: App {
         //   -demo-theme <id>         a colour theme (nocturne, boss, kiss, slate, graphite); the default otherwise
         //   -demo-settings           the settings open (iPhone: in the calendars sheet; iPad: from the rail)
         //   -demo-load-delay <s>     events arrive that many seconds late, as real calendars can
+        //   -demo-hour <h[:mm]>      the demo clock at that time of the 17th (10:00 otherwise);
+        //                            week and day open an hour before it
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-demo") {
-            let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 17, hour: 10)) ?? Date()
+            let time = (DemoStaging.value(after: "-demo-hour", in: arguments) ?? "10").split(separator: ":")
+            let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 17,
+                                                         hour: time.first.flatMap { Int($0) } ?? 10,
+                                                         minute: time.dropFirst().first.flatMap { Int($0) } ?? 0))
+                ?? Date()
             let defaults = UserDefaults(suiteName: "app.daybook.demo") ?? .standard
             defaults.set(arguments.contains("-demo-off") ? ["demo-work"] : [], forKey: AppModel.hiddenCalendarsKey)
             var categoryFilter = CategoryFilter()
@@ -68,9 +74,11 @@ struct DaybookApp: App {
             defaults.set(AppearanceChoice.system.rawValue, forKey: AppearanceSettings.appearanceKey)
             let access: CalendarAccess = arguments.contains("-demo-denied") ? .denied
                 : arguments.contains("-demo-first-run") ? .notDetermined : .granted
+            // The demo content speaks the language the app runs in (English or Czech).
+            let language = DemoData.Language(localization: Bundle.main.preferredLocalizations.first)
             let store = arguments.contains("-demo-no-accounts")
                 ? InMemoryCalendarStore(calendars: [], events: [], access: access, calendar: calendar)
-                : DemoData.store(month: now, calendar: calendar, access: access)
+                : DemoData.store(month: now, calendar: calendar, access: access, language: language)
             var staged: Set<String> = []
             if arguments.contains("-demo-day") { staged.insert("day") }
             if arguments.contains("-demo-calendars") { staged.insert("calendars") }
@@ -84,7 +92,8 @@ struct DaybookApp: App {
                     month: now, calendar: calendar,
                     syncState: arguments.contains("-demo-icloud-unavailable") ? .iCloudUnavailable
                         : arguments.contains("-demo-icloud-syncing") ? .syncing
-                        : arguments.contains("-demo-not-saved") ? .notSaved : .localOnly)
+                        : arguments.contains("-demo-not-saved") ? .notSaved : .localOnly,
+                    language: language)
             if arguments.contains("-demo-hidden") || arguments.contains("-demo-hidden-revealed") {
                 try? categoryStore.setHidden(true, ofCategory: DemoData.childrenCategoryID)
             }
@@ -198,8 +207,12 @@ private struct DemoWindowFrame: NSViewRepresentable {
             guard let window else { return }
             let size = size
             DispatchQueue.main.async {
-                window.setFrame(NSRect(origin: window.frame.origin, size: size), display: true)
-                window.center()
+                // Centred on the sharpest screen: 1440 x 900 points on a 2x screen capture at 2880 x 1800 pixels.
+                guard let screen = NSScreen.screens.max(by: { $0.backingScaleFactor < $1.backingScaleFactor })
+                    ?? window.screen else { return }
+                let area = screen.visibleFrame
+                window.setFrame(NSRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2,
+                                       width: size.width, height: size.height), display: true)
             }
         }
     }

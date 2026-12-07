@@ -144,7 +144,8 @@ struct RootView: View {
             .onAppear {
                 if model.stagedScreens.contains("calendars") { showsCalendars = true }
                 if model.stagedScreens.contains("categories") {
-                    calendarsDetent = .large
+                    // With -demo-calendars as well, the sheet stays at half height over the month.
+                    if !model.stagedScreens.contains("calendars") { calendarsDetent = .large }
                     showsCalendars = true
                 }
                 if model.stagedScreens.contains("settings") {

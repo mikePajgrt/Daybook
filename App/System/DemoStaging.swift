@@ -13,6 +13,7 @@ import Foundation
 ///   -demo-new-calendar     the new-calendar sheet (iPhone: with -demo-calendars)
 ///   -demo-calendar-color   the colour sheet for "Osobní"
 ///   -demo-categories       iPhone: the calendars sheet, full height, scrolled to the categories
+///                          (half height over the month with -demo-calendars as well)
 ///   -demo-category-editor  the sheet editing the category "Děti"
 ///   -demo-category-editor-name <name>  with -demo-category-editor: that category instead, scrolled to its colour
 ///   -demo-category-prefixes <text>     with -demo-category-editor: that typed into "Automatické zařazení"
@@ -36,6 +37,7 @@ import Foundation
 ///   -demo-category-error     "Cestování" deleted elsewhere, then deleted here: the store refuses
 ///   -demo-search-query <q>   search open with that query (instead of "ockovani")
 ///   -demo-search-hidden      search with "Hledat i ve vypnutých" on
+///   -demo-search-unfocused   with -demo-search: the results without the cursor in the field (no keyboard)
 ///   -demo-search-past        search results scrolled to the first past day
 ///   -demo-settings           the settings: iPhone in the calendars sheet, iPad from the rail, Mac its window
 enum DemoStaging {
@@ -118,7 +120,11 @@ extension AppModel {
         if stagedScreens.contains("search") { search.query = DemoStaging.value(after: "-demo-search-query") ?? "ockovani" }
         if stagedScreens.contains("search-none") { search.query = "kokos" }
         if stagedScreens.contains("search-hidden") { search.includesHidden = true }
-        if !stagedScreens.isDisjoint(with: ["search", "search-empty", "search-none"]) { search.wantsFocus = true }
+        // A query alone shows the results; focus brings the keyboard too.
+        if !stagedScreens.isDisjoint(with: ["search", "search-empty", "search-none"]),
+           !ProcessInfo.processInfo.arguments.contains("-demo-search-unfocused") {
+            search.wantsFocus = true
+        }
         if stagedScreens.contains("editor-new") {
             beginNewEvent()
             if let title = DemoStaging.value(after: "-demo-editor-new-title"), let editor {
@@ -173,7 +179,7 @@ extension AppModel {
         if stagedScreens.contains("category-delete"), let meetings = all.first(where: { $0.id == DemoData.meetingsCategoryID }) {
             categoryModel.pendingDelete = meetings
         }
-        if stagedScreens.contains("category-error"), let travel = all.first(where: { $0.name == "Cestování" }) {
+        if stagedScreens.contains("category-error"), let travel = all.first(where: { $0.id == DemoData.travelCategoryID }) {
             // The real path: another device deletes the category, then this one deletes it too.
             try? categoryModel.store.deleteCategory(travel.id)
             categoryModel.delete(travel)

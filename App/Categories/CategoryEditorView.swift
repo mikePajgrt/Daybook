@@ -138,8 +138,11 @@ struct CategoryEditorView: View {
                     }
                 }
                 .formStyle(.grouped)
-                .onAppear {
-                    if editor.focus == .color { reader.scrollTo(Self.colorSectionID, anchor: .top) }
+                // After the first layout pass: in an iPad form sheet a scroll on appear comes too early and is lost.
+                .task {
+                    guard editor.focus == .color else { return }
+                    try? await Task.sleep(for: .milliseconds(300))
+                    reader.scrollTo(Self.colorSectionID, anchor: .top)
                 }
             }
             .themeTint(Theme.controlInk)

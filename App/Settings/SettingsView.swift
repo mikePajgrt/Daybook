@@ -48,6 +48,13 @@ struct SettingsView: View {
                         .textSelection(.enabled)
                 }
                 .listRowBackground(Theme.ground)
+            } footer: {
+                // From the Info.plist, as the Mac's About panel shows it; a name and a year, not localised.
+                let copyright = AppVersion.copyright(info: Bundle.main.infoDictionary ?? [:])
+                if !copyright.isEmpty {
+                    Text(verbatim: copyright)
+                        .foregroundStyle(Theme.secondaryInk)
+                }
             }
         }
         .formStyle(.grouped)

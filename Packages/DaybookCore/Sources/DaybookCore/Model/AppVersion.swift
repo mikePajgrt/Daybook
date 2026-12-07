@@ -22,6 +22,11 @@ public enum AppVersion {
         return version.isEmpty ? detail : "\(version) (\(detail))"
     }
 
+    /// The copyright line (`NSHumanReadableCopyright`), empty when the bundle has none.
+    public static func copyright(info: [String: Any]) -> String {
+        string(info["NSHumanReadableCopyright"])
+    }
+
     private static func string(_ value: Any?) -> String {
         let text = (value as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
         // An unexpanded "$(…)" means the build setting was missing.

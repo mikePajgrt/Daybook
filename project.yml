@@ -43,6 +43,8 @@ targets:
         # From the build settings below (MARKETING_VERSION, CURRENT_PROJECT_VERSION, DAYBOOK_COMMIT).
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Shown by the Mac's standard About panel and under the version in Settings.
+        NSHumanReadableCopyright: "© 2026 Michal Pajgrt"
         DaybookCommit: $(DAYBOOK_COMMIT)
         LSApplicationCategoryType: public.app-category.productivity
         NSCalendarsFullAccessUsageDescription: "Daybook zobrazuje a upravuje události z kalendářů, které máte v zařízení."
