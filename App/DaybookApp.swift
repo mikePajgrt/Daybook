@@ -53,7 +53,8 @@ struct DaybookApp: App {
         //   -demo-hour <h[:mm]>      the demo clock at that time of the 17th (10:00 otherwise);
         //                            week and day open an hour before it
         //   -demo-widgets <page>     the widget faces instead of the calendar (lock, home, large, tinted,
-        //                            tinted-large, prompt; see WidgetGallery); -demo-widgets-appearance light|dark
+        //                            tinted-large, prompt, redacted, redacted-home, redacted-large; see
+        //                            WidgetGallery); -demo-widgets-appearance light|dark
         // The demo never writes the visibility snapshot (no writer), so the user's widgets keep their state.
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-demo") {

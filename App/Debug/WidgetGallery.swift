@@ -21,6 +21,12 @@ enum WidgetGalleryPage: String, CaseIterable {
     case tintedLarge = "tinted-large"
     /// Every shape's prompt.
     case prompt
+    /// The four lock-screen shapes as the system hides them on a locked device (`.redacted(reason: .privacy)`).
+    case redacted
+    /// Small and medium, full colour, hidden the same way.
+    case redactedHome = "redacted-home"
+    /// Large, full colour, hidden the same way.
+    case redactedLarge = "redacted-large"
 
     static func requested(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> WidgetGalleryPage? {
         DemoStaging.value(after: "-demo-widgets", in: arguments).flatMap(WidgetGalleryPage.init(rawValue:))
@@ -48,14 +54,23 @@ enum WidgetGalleryPage: String, CaseIterable {
         case .prompt:
             [Item(shape: .lockRectangular, kind: .nextEvent, ink: .vibrant), Item(shape: .lockCircular, kind: .nextEvent, ink: .vibrant),
              Item(shape: .small, kind: .nextEvent, ink: .fullColor), Item(shape: .medium, kind: .agenda, ink: .fullColor)]
+        case .redacted:
+            WidgetGalleryPage.lock.items
+        case .redactedHome:
+            WidgetGalleryPage.home.items
+        case .redactedLarge:
+            WidgetGalleryPage.large.items
         }
     }
+
+    /// Whether the faces are drawn as the system hides them on a locked device.
+    var isRedacted: Bool { self == .redacted || self == .redactedHome || self == .redactedLarge }
 
     /// A neutral wallpaper: dark behind the monochrome inks, light behind full colour.
     var wallpaper: Color {
         switch self {
-        case .lock, .tinted, .tintedLarge: Color(white: 0.16)
-        case .home, .large, .prompt: Color(white: 0.82)
+        case .lock, .tinted, .tintedLarge, .redacted: Color(white: 0.16)
+        case .home, .large, .prompt, .redactedHome, .redactedLarge: Color(white: 0.82)
         }
     }
 }
@@ -74,6 +89,7 @@ struct WidgetGalleryView: View {
                     VStack(spacing: 4) {
                         WidgetFace(source: source, date: now, calendar: model.calendar, shape: item.shape,
                                    ink: item.ink, kind: item.kind)
+                            .redacted(reason: page.isRedacted ? .privacy : [])
                             .padding(item.shape.nominalMargin)
                             .frame(width: item.shape.nominalSize.width, height: item.shape.nominalSize.height)
                             .background { FaceGround(data: source.data, ink: item.ink) }

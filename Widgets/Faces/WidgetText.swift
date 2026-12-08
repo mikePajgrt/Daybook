@@ -5,6 +5,15 @@ import Foundation
 enum WidgetText {
     static var nothingPlanned: String { String(localized: "Nic v plánu") }
     static var openDaybook: String { String(localized: "Otevřete Daybook") }
+
+    /// The widget's name, the only thing VoiceOver says while the system hides its content.
+    /// The same words as the kinds' gallery names (Task 14), so one translation.
+    static func name(of kind: WidgetKindID) -> String {
+        switch kind {
+        case .nextEvent: String(localized: "Příští událost")
+        case .agenda: String(localized: "Agenda")
+        }
+    }
     /// Under the prompt where there is room.
     static var promptDetail: String { String(localized: "Widget pak ukáže nejbližší události.") }
     static var allDay: String { String(localized: "Celý den") }

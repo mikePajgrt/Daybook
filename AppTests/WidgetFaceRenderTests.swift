@@ -78,4 +78,42 @@ import Testing
         #expect(WidgetFace.link(kind: .agenda, source: source, date: Self.now, calendar: Self.calendar)
                 == DaybookLink.day(year: 2026, month: 11, day: 17).url)
     }
+    @Test func aHiddenWidgetSaysOnlyItsNameAndOpensOnlyTheApp() throws {
+        let source = Self.source(theme: .default)
+        let data = try #require(source.data)
+        let next = try #require(data.next(at: Self.now, calendar: Self.calendar))
+        let eventURL = DaybookLink.event(next.event.key).url
+        // Shown: each part speaks for itself, links carry the event.
+        #expect(WidgetFace.spokenLabel(kind: .nextEvent, redacted: false) == nil)
+        #expect(WidgetFace.rowLink(eventURL, redacted: false) == eventURL)
+        // Hidden by the system: the widget's name only, and the app only.
+        #expect(WidgetFace.spokenLabel(kind: .nextEvent, redacted: true) == WidgetText.name(of: .nextEvent))
+        #expect(WidgetFace.spokenLabel(kind: .agenda, redacted: true) == WidgetText.name(of: .agenda))
+        #expect(WidgetFace.rowLink(eventURL, redacted: true) == DaybookLink.open.url)
+        for kind in [WidgetKindID.nextEvent, .agenda] {
+            #expect(WidgetFace.link(kind: kind, source: source, date: Self.now, calendar: Self.calendar, redacted: true)
+                    == DaybookLink.open.url)
+        }
+        // The hidden faces still render; with DAYBOOK_WIDGET_RENDERS they are written for review.
+        let folder = ProcessInfo.processInfo.environment["DAYBOOK_WIDGET_RENDERS"].map { URL(fileURLWithPath: $0) }
+        if let folder { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let faces: [(WidgetShape, WidgetKindID)] = [(.small, .nextEvent), (.medium, .agenda), (.large, .agenda)]
+        for (shape, kind) in faces {
+            let face = WidgetFace(source: source, date: Self.now, calendar: Self.calendar, shape: shape,
+                                  ink: .fullColor, kind: kind)
+                .redacted(reason: .privacy)
+                .padding(shape.nominalMargin)
+                .frame(width: shape.nominalSize.width, height: shape.nominalSize.height)
+                .background { FaceGround(data: source.data, ink: .fullColor) }
+                .environment(\.faceLinksAsLabels, true)
+                .environment(\.locale, Locale(identifier: "cs_CZ"))
+            let renderer = ImageRenderer(content: face)
+            renderer.scale = 2
+            let image = try #require(renderer.cgImage)
+            if let folder {
+                let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                try png.write(to: folder.appending(path: "mac-redacted-\(shape.rawValue).png"))
+            }
+        }
+    }
 }

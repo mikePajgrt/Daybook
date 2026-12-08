@@ -49,6 +49,10 @@ shot home-denied.png -demo-widgets home -demo-denied -demo-light
 # The snapshot's forced appearance against the system's.
 shot home-forced-dark.png -demo-widgets home -demo-widgets-appearance dark -demo-light
 shot home-forced-light.png -demo-widgets home -demo-widgets-appearance light -demo-dark
+# What a locked device shows when the system hides the widgets' content (privacy redaction), the default theme.
+shot redacted-lock.png -demo-widgets redacted
+shot redacted-home-light.png -demo-widgets redacted-home -demo-light
+shot redacted-large-dark.png -demo-widgets redacted-large -demo-dark
 # English.
 shot home-en.png -demo-widgets home -demo-locale en -demo-light
 shot lock-en.png -demo-widgets lock -demo-locale en

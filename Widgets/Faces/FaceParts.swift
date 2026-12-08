@@ -124,12 +124,13 @@ struct FaceLink<Label: View>: View {
     let destination: URL
     @ViewBuilder let label: () -> Label
     @Environment(\.faceLinksAsLabels) private var asLabels
+    @Environment(\.redactionReasons) private var redaction
 
     var body: some View {
         if asLabels {
             label()
         } else {
-            Link(destination: destination, label: label)
+            Link(destination: WidgetFace.rowLink(destination, redacted: redaction.contains(.privacy)), label: label)
         }
     }
 }
