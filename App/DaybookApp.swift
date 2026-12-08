@@ -147,6 +147,7 @@ struct DaybookApp: App {
                              widgetRefresher: WidgetRefresher(),
                              alertSettings: AlertSettingsModel(center: alertCenter, defaults: .standard),
                              alertScheduler: alertScheduler)
+        AlertDelivery.shared.attach(model)
         _model = State(initialValue: model)
         demoColorScheme = nil
         demoWindowSize = nil

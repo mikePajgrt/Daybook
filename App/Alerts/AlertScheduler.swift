@@ -47,7 +47,7 @@ protocol AlertScheduling: AnyObject {
 /// follows. Cancelling everything is never held back: it only ever takes alerts away.
 @MainActor
 final class AlertScheduler: AlertScheduling {
-    static let log = Logger(subsystem: "app.trim.daybook", category: "alerts")
+    nonisolated static let log = Logger(subsystem: "app.trim.daybook", category: "alerts")
 
     private let center: AlertCenter
     private let background: AlertBackgroundRefreshing?
