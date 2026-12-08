@@ -99,21 +99,29 @@ final class AlertScheduler: AlertScheduling {
         return waiting
     }
 
-    /// A request came after the inputs of the run going on: its result is stale.
-    private var isOvertaken: Bool { waiting != nil }
+    /// A request came after the inputs of the run going on: its result is stale, and the run unfinished. The request
+    /// then always runs, whatever its own `force`: what is pending may be half of a plan that no `lastKey` describes.
+    private func overtaken() -> Bool {
+        guard let newer = waiting else { return false }
+        waiting = (newer.inputs, true)
+        return true
+    }
 
+    /// `lastKey` describes the pending requests only after a run that finished: it is cleared before the first wait
+    /// and set again at the very end, never after a run that was overtaken, left alone or failed to add.
     private func run(_ inputs: AlertInputs, force: Bool) async {
         if !force, inputs.key == lastKey {
             // Nothing changed: what is pending stays, and so does the moment to plan again.
             rearmFollowUp()
             return
         }
+        lastKey = nil
         let permitted = await center.permission() == .allowed
-        if isOvertaken { return }
+        if overtaken() { return }
         switch AlertGate.decide(enabled: inputs.enabled, permitted: permitted, calendarAccess: inputs.calendarAccess,
                                 verdict: inputs.verdict) {
         case .leave:
-            // Not recorded as done: the decided verdict comes as another request and plans.
+            // Not recorded as done (`lastKey` stays cleared): the decided verdict comes as another request and plans.
             Self.log.notice("Alerts: categories not decided yet; pending alerts left as they are")
             rearmFollowUp()
             return
@@ -125,30 +133,34 @@ final class AlertScheduler: AlertScheduling {
             followUpDate = nil
             background?.cancel()
             Self.log.notice("Alerts: none planned (on \(inputs.enabled), permitted \(permitted), calendars \(inputs.calendarAccess == .granted), categories \(String(describing: inputs.verdict), privacy: .public)); \(changes.remove.count) removed")
+            // Removing is never held back (it only takes alerts away), but a newer request still decides afresh.
+            if overtaken() { return }
         case .plan:
             let now = Date()
             let read = inputs.read
             let window = AlertPlan.readWindow(now: now, calendar: inputs.calendar)
             let events = await Task.detached(priority: .utility) { read(window) }.value
-            if isOvertaken { return }
+            if overtaken() { return }
             let planned = AlertPlan.make(events: events, rule: inputs.rule, now: now)
             let requests = planned.map { AlertRequest($0, calendar: inputs.calendar) }
             let scheduled = await center.scheduled()
-            if isOvertaken { return }
+            if overtaken() { return }
             let changes = AlertChanges.between(planned: requests.map(\.stamp), scheduled: scheduled)
             center.remove(changes.remove)
             let adding = Set(changes.add)
             var failed = 0
             for request in requests where adding.contains(request.planned.id) {
                 // Each add waits on the system: newer inputs may come in between and must win.
-                if isOvertaken { return }
+                if overtaken() { return }
                 guard let system = request.request(now: Date()) else { continue }
                 do { try await center.add(system) } catch { failed += 1 }
             }
-            if isOvertaken { return }
+            if overtaken() { return }
             Self.log.notice("Alerts: \(events.count) events read, \(planned.count) planned, \(changes.remove.count) removed, \(changes.add.count) added, \(failed) failed")
             armFollowUp(at: AlertPlan.nextReplan(after: planned, now: now))
             background?.submit()
+            // A failed add leaves the run unfinished: the next request, even an unforced one, tries again.
+            guard failed == 0 else { return }
         }
         lastKey = inputs.key
         if logsRequests {
