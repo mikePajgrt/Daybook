@@ -58,6 +58,9 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        // @AppStorage has stored the new value by the time these run; the widgets get it in the snapshot.
+        .onChange(of: theme) { model.colorThemeChanged() }
+        .onChange(of: appearance) { model.appearanceChanged() }
         .themeTint(Theme.controlInk)
         .scrollContentBackground(.hidden)
         .background(Theme.rail)

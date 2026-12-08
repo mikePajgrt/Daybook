@@ -52,6 +52,7 @@ struct DaybookApp: App {
         //   -demo-load-delay <s>     events arrive that many seconds late, as real calendars can
         //   -demo-hour <h[:mm]>      the demo clock at that time of the 17th (10:00 otherwise);
         //                            week and day open an hour before it
+        // The demo never writes the visibility snapshot (no writer), so the user's widgets keep their state.
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-demo") {
             let time = (DemoStaging.value(after: "-demo-hour", in: arguments) ?? "10").split(separator: ":")
@@ -114,7 +115,7 @@ struct DaybookApp: App {
         }
         #endif
         _model = State(initialValue: AppModel(store: EventKitCalendarStore(), categoryStore: CategoryContainer.makeStore(),
-                                              calendar: calendar))
+                                              calendar: calendar, snapshotWriter: VisibilitySnapshotWriter.appGroup()))
         demoColorScheme = nil
         demoWindowSize = nil
     }

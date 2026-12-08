@@ -72,6 +72,8 @@ final class AppModel {
     let search: SearchModel
     private var watcher: Task<Void, Never>?
     private var categoryWatcher: Task<Void, Never>?
+    /// Shares the visibility snapshot with the widgets; `nil` in demo mode and the unsigned build.
+    private let snapshotWriter: VisibilitySnapshotWriter?
     private var clockObservers: [NSObjectProtocol] = []
     private var minuteTicker: Task<Void, Never>?
 
@@ -142,8 +144,9 @@ final class AppModel {
 
     init(store: CalendarStore, categoryStore: CategoryStore, defaults: UserDefaults = .standard,
          calendar: Calendar = .current, now: Date = Date(), clockIsFixed: Bool = false,
-         stagedScreens: Set<String> = []) {
+         stagedScreens: Set<String> = [], snapshotWriter: VisibilitySnapshotWriter? = nil) {
         self.stagedScreens = stagedScreens
+        self.snapshotWriter = snapshotWriter
         self.store = store
         self.defaults = defaults
         self.calendar = calendar
@@ -162,6 +165,8 @@ final class AppModel {
         search.app = self
         categoryModel.onChange = { [weak self] in self?.filterChanged() }
         categoryModel.onNotice = { [weak self] in self?.notice = $0 }
+        watchCategories()
+        publishSnapshot()
     }
 
     /// Set once `start()` ran: before it, an empty calendar list only means nothing was read yet.
@@ -188,15 +193,52 @@ final class AppModel {
                 self?.search.databaseChanged()
             }
         }
+    }
+
+    /// Follows category changes, also those imported from iCloud. Started from `init`, so a background launch
+    /// by a CloudKit push, which may never run the root view's `.task`, still shares them.
+    private func watchCategories() {
+        guard categoryWatcher == nil else { return }
         categoryWatcher = Task { [weak self] in
             guard let changes = self?.categoryModel.store.changes else { return }
             for await _ in changes {
-                self?.categoryModel.reload()
-                self?.refresh()
-                self?.search.filterChanged()
+                guard let self else { return }
+                self.categoryModel.reload()
+                // Also changes imported from iCloud while the app was woken in the background, before any view.
+                self.publishSnapshot()
+                guard self.didStart else { continue }
+                self.refresh()
+                self.search.filterChanged()
             }
         }
     }
+
+    // MARK: - Sharing
+
+    /// The colour theme chosen in Settings (stored by `@AppStorage`, see `AppearanceSettings`).
+    private var colorTheme: ColorTheme {
+        AppearanceSettings.store.string(forKey: AppearanceSettings.themeKey).flatMap(ColorTheme.init(rawValue:)) ?? .default
+    }
+
+    /// The appearance chosen in Settings (system, light, dark), stored beside the theme.
+    private var appearance: AppearanceChoice {
+        AppearanceSettings.store.string(forKey: AppearanceSettings.appearanceKey)
+            .flatMap(AppearanceChoice.init(rawValue:)) ?? .system
+    }
+
+    /// Hands the rule, the categories, the theme and the appearance to the widgets and alerts (spec 4.2).
+    /// Unchanged snapshots are not written again; without a writer (demo mode, the unsigned build) nothing is
+    /// written.
+    func publishSnapshot() {
+        snapshotWriter?.publish(VisibilitySnapshot(rule: visibilityRule, categories: categoryModel.categories,
+                                                   theme: colorTheme, appearance: appearance))
+    }
+
+    /// The colour theme changed in Settings.
+    func colorThemeChanged() { publishSnapshot() }
+
+    /// The appearance changed in Settings.
+    func appearanceChanged() { publishSnapshot() }
 
     func requestAccess() async {
         access = await store.requestAccess()
@@ -455,6 +497,7 @@ final class AppModel {
             refresh()
         }
         search.filterChanged()
+        publishSnapshot()
     }
 
     // MARK: - Navigation
