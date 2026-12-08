@@ -16,7 +16,14 @@ enum WidgetText {
     }
     /// Under the prompt where there is room.
     static var promptDetail: String { String(localized: "Widget pak ukáže nejbližší události.") }
-    static var allDay: String { String(localized: "Celý den") }
+    /// A title cut after whole words, longest first, each ending in "…" ("Návrh API pro…", "Návrh…"), for a
+    /// line that holds a time and only part of the title: it never stops inside a word. Empty for one word.
+    static func wordPrefixes(of title: String) -> [String] {
+        let words = title.split(separator: " ", omittingEmptySubsequences: true)
+        guard words.count > 1 else { return [] }
+        return (1..<words.count).reversed().map { words.prefix($0).joined(separator: " ") + "…" }
+    }
+
     /// The circle with no next event.
     static let noTime = "–"
 

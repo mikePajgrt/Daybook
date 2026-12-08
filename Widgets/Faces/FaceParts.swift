@@ -92,8 +92,11 @@ struct FaceStationMark: View {
     }
 }
 
-/// One event: station mark, start time (or "Celý den") right-aligned in a slot as wide as `timeSlot`, title in
-/// its category's colour (full colour only), the category symbol when it fits. VoiceOver reads it as the app does.
+/// One event. A timed one: station mark, start time right-aligned in a slot as wide as "00:00", title in its
+/// category's colour (full colour only), the category symbol when it fits. An all-day one, as the app draws it
+/// (Span Line): its line runs as a stub across the mark and time columns and the semibold title follows, so every
+/// title shares one left edge and no wider "Celý den" slot pushes the times away from their stations.
+/// VoiceOver reads it as the app does.
 struct FaceRow: View {
     let event: EventInfo
     let data: WidgetData
@@ -101,42 +104,88 @@ struct FaceRow: View {
     let calendar: Calendar
     let ink: WidgetInk
     var font: Font = .caption
-    /// The widest time among the rows drawn with this one, so their titles share one left edge
-    /// (The Tabular Figures Rule): `FaceRow.slot(for:)`.
-    var timeSlot: String = FaceRow.timedSlot
+    /// The day the row is drawn under (the large agenda's later days); today otherwise. An all-day line's start
+    /// is rounded only when the event starts that day.
+    var day: Date?
+    /// Where the title may stop: the row's last resort is one line with a tail ellipsis (The No Broken Words
+    /// Rule); a face that would rather show fewer rows than cut a title sets this and checks the ideal width.
+    var wholeTitle = false
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
 
     static let timedSlot = "00:00"
-
-    /// "Celý den" when an all-day row is among `events`, "00:00" otherwise.
-    static func slot(for events: [EventInfo]) -> String {
-        events.contains(where: \.isAllDay) ? WidgetText.allDay : timedSlot
-    }
 
     var body: some View {
         let category = data.category(for: event)
         let passed = event.hasPassed(at: now, calendar: calendar)
         HStack(alignment: .center, spacing: 6) {
-            FaceStationMark(event: event, data: data, passed: passed, ink: ink)
-            Text(timeSlot)
-                .hidden()
-                .overlay(alignment: .trailing) {
-                    Text(event.isAllDay ? WidgetText.allDay : TimeText.time(event.start))
-                        .fixedSize()
-                        .foregroundStyle(ink.secondary)
+            if event.isAllDay {
+                // The mark's column and the time's, as one stub of the event's line.
+                HStack(spacing: 6) {
+                    Color.clear.frame(width: FaceStationMark.width(unit), height: 1)
+                    Text(Self.timedSlot).monospacedDigit().hidden()
                 }
-                .monospacedDigit()
                 .fixedSize()
+                .overlay {
+                    FaceSpanStub(event: event, data: data, passed: passed, ink: ink,
+                                 startsHere: event.start >= calendar.startOfDay(for: day ?? now))
+                }
+            } else {
+                FaceStationMark(event: event, data: data, passed: passed, ink: ink)
+                Text(Self.timedSlot)
+                    .hidden()
+                    .overlay(alignment: .trailing) {
+                        Text(TimeText.time(event.start))
+                            .fixedSize()
+                            .foregroundStyle(ink.secondary)
+                    }
+                    .monospacedDigit()
+                    .fixedSize()
+            }
             Text(EventWords.title(of: event))
+                .fontWeight(event.isAllDay ? .semibold : nil)
                 .lineLimit(1)
+                .fixedSize(horizontal: wholeTitle, vertical: false)
                 .foregroundStyle(ink.usesColor ? AnyShapeStyle(Theme.title(category?.color, passed: passed))
                                  : (passed ? ink.secondary : ink.primary))
-                .withCategorySymbol(category, spacing: 3)
+                .withCategorySymbol(category, spacing: 3, ink: ink.secondary)
             Spacer(minLength: 0)
         }
         .font(font)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EventWords.spoken(event, calendar: calendar,
                                               calendarTitle: data.calendar(event.calendarID)?.title, category: category))
+    }
+}
+
+/// An all-day event's line in a row: 8 pt tall at the default text size (growing with it, as the station does),
+/// square-cut, its start rounded (4 pt) only where the event starts that day. Full colour: the calendar's
+/// adjusted line, hatched with its category's colour when that overrides the calendar's (The Shared Line Rule).
+/// The other inks: the system's primary ink, accentable.
+struct FaceSpanStub: View {
+    let event: EventInfo
+    let data: WidgetData
+    let passed: Bool
+    let ink: WidgetInk
+    let startsHere: Bool
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
+
+    var body: some View {
+        let scale = min(unit, 2)
+        let lead: CGFloat = startsHere ? 4 * scale : 0
+        let shape = UnevenRoundedRectangle(topLeadingRadius: lead, bottomLeadingRadius: lead,
+                                           bottomTrailingRadius: 0, topTrailingRadius: 0)
+        Group {
+            if ink.usesColor {
+                let line = data.calendar(event.calendarID)?.color ?? Theme.fallbackLine
+                let hatchColor = data.category(for: event)?.hatchColor
+                shape.linePaint(passed ? Theme.passedSpanLine(line) : Theme.line(line),
+                                hatch: hatchColor.map { passed ? Theme.passedSpanLine($0) : Theme.line($0) })
+            } else {
+                shape.foregroundStyle(.primary).widgetAccentable()
+            }
+        }
+        .frame(height: 8 * scale)
+        .accessibilityHidden(true)
     }
 }
 

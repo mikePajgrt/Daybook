@@ -31,16 +31,6 @@
         }
       }
     },
-    "Celý den": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All day"
-          }
-        }
-      }
-    },
     "Dnes": {
       "localizations": {
         "en": {

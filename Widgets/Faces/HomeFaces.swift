@@ -152,12 +152,10 @@ struct MediumAgendaFace: View {
             } else {
                 FittingRows(maximum: agenda.count) { n in
                     let fit = agenda.fitting(n)
-                    let slot = FaceRow.slot(for: fit.rows)
                     VStack(alignment: .leading, spacing: 3) {
                         ForEach(fit.rows) { event in
                             FaceLink(destination: DaybookLink.event(event.key).url) {
-                                FaceRow(event: event, data: data, now: now, calendar: calendar, ink: ink,
-                                        timeSlot: slot)
+                                FaceRow(event: event, data: data, now: now, calendar: calendar, ink: ink)
                             }
                         }
                         if fit.hiddenCount > 0 {
@@ -185,8 +183,6 @@ struct LargeAgendaFace: View {
         let agenda = data.days(at: now, calendar: calendar)
         FittingRows(maximum: agenda.count) { n in
             let fit = agenda.fitting(n)
-            // One time column for the whole face, so every title shares one left edge.
-            let slot = FaceRow.slot(for: fit.days.flatMap(\.events))
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(fit.days, id: \.day) { day in
                     VStack(alignment: .leading, spacing: 3) {
@@ -202,7 +198,7 @@ struct LargeAgendaFace: View {
                         ForEach(day.events) { event in
                             FaceLink(destination: DaybookLink.event(event.key).url) {
                                 FaceRow(event: event, data: data, now: now, calendar: calendar, ink: ink,
-                                        timeSlot: slot)
+                                        day: day.day)
                             }
                         }
                     }

@@ -58,18 +58,26 @@ struct LockNextFace: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// One line when even two do not fit: the short time and the whole title; the whole title alone when both do
-    /// not fit (the circle and the line above the clock carry the time); else the time and the title's start.
+    /// One line when even two do not fit: the short time and the whole title; else the time and as many of the
+    /// title's whole words as fit, ending in "…"; the whole title alone when not even its first word fits beside the
+    /// time (the circle and the line above the clock carry the time); else the time and the title's start.
     private func line(_ pick: NextEvent.Pick) -> some View {
-        ViewThatFits(in: .horizontal) {
+        let title = EventWords.title(of: pick.event)
+        return ViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
                 lineTime(pick)
-                Text(EventWords.title(of: pick.event)).fixedSize()
+                Text(title).fixedSize()
             }
-            Text(EventWords.title(of: pick.event)).fixedSize()
+            ForEach(WidgetText.wordPrefixes(of: title), id: \.self) { prefix in
+                HStack(spacing: 4) {
+                    lineTime(pick)
+                    Text(prefix).fixedSize()
+                }
+            }
+            Text(title).fixedSize()
             HStack(spacing: 4) {
                 lineTime(pick)
-                Text(EventWords.title(of: pick.event)).lineLimit(1)
+                Text(title).lineLimit(1)
             }
         }
     }
@@ -101,12 +109,16 @@ private struct LockWhen: View {
     }
 }
 
-/// "Dnešní agenda", rectangle: up to three rows, each a station, the time in a shared slot and the title; fewer
+/// "Dnešní agenda", rectangle: up to three rows, each a station, the time in its slot and the title; fewer
 /// rows when the text size leaves room for fewer (timed events keep their place first, as in the app). No count.
+/// At accessibility sizes a title is kept whole rather than cut to a few letters: fewer rows, then the first event
+/// alone with its time under its title (as the app's agenda writes it at those sizes), and only then one cut row.
 struct LockAgendaFace: View {
     let data: WidgetData
     let now: Date
     let calendar: Calendar
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .footnote) private var unit: CGFloat = 1
 
     var body: some View {
         let agenda = data.today(at: now, calendar: calendar)
@@ -114,24 +126,57 @@ struct LockAgendaFace: View {
             Text(WidgetText.nothingPlanned)
                 .font(.headline)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else if typeSize.isAccessibilitySize {
+            // Both axes: a candidate whose whole titles are wider than the face does not fit either.
+            ViewThatFits {
+                ForEach([3, 2, 1], id: \.self) { lines in
+                    rows(agenda.lockScreen(lines: lines), wholeTitles: true)
+                }
+                if let first = agenda.lockScreen(lines: 1).first, !first.isAllDay {
+                    stacked(first)
+                }
+                rows(agenda.lockScreen(lines: 1), wholeTitles: false)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
             ViewThatFits(in: .vertical) {
                 ForEach([3, 2, 1], id: \.self) { lines in
-                    rows(agenda.lockScreen(lines: lines))
+                    rows(agenda.lockScreen(lines: lines), wholeTitles: false)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
     }
 
-    private func rows(_ events: [EventInfo]) -> some View {
-        let slot = FaceRow.slot(for: events)
-        return VStack(alignment: .leading, spacing: 1) {
+    private func rows(_ events: [EventInfo], wholeTitles: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
             ForEach(events) { event in
                 FaceRow(event: event, data: data, now: now, calendar: calendar, ink: .vibrant, font: .footnote,
-                        timeSlot: slot)
+                        wholeTitle: wholeTitles)
             }
         }
+    }
+
+    /// One timed event over two lines: the whole title, the time under it, the station on its line beside both.
+    private func stacked(_ event: EventInfo) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(EventWords.title(of: event))
+                .fixedSize()
+            Text(TimeText.time(event.start))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+        .font(.footnote)
+        .padding(.leading, FaceStationMark.width(unit) + 6)
+        .overlay(alignment: .leading) {
+            FaceStationMark(event: event, data: data, passed: event.hasPassed(at: now, calendar: calendar),
+                            ink: .vibrant, height: nil)
+                .padding(.vertical, 2)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(EventWords.spoken(event, calendar: calendar,
+                                              calendarTitle: data.calendar(event.calendarID)?.title,
+                                              category: data.category(for: event)))
     }
 }
 
