@@ -198,6 +198,10 @@ targets:
       # What an alert says and its request (docs/superpowers/plans/2026-12-08-m8-alerts.md, Task 7).
       - path: App/Alerts/AlertText.swift
       - path: App/Alerts/AlertRequest.swift
+      # The scheduler with a test double for the centre (never the system's).
+      - path: App/Alerts/AlertCenter.swift
+      - path: App/Alerts/AlertBackgroundRefresh.swift
+      - path: App/Alerts/AlertScheduler.swift
     dependencies:
       - package: DaybookCore
     settings:

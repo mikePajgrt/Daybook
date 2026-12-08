@@ -180,6 +180,8 @@ final class AppModel {
         categoryModel.onNotice = { [weak self] in self?.notice = $0 }
         watchCategories()
         alertSettings?.onChange = { [weak self] in self?.replanAlerts() }
+        // The scheduler's own follow-up plans from the state of its moment, never from remembered inputs.
+        alertScheduler?.currentInputs = { [weak self] in self?.alertInputs() }
         publishSnapshot()
     }
 
@@ -288,11 +290,13 @@ final class AppModel {
     /// Hands the scheduler what a plan is made from (spec 6.2, 6.3). Never the bar's eye: `visibilityRule` cannot
     /// carry it.
     func replanAlerts(force: Bool = true) {
-        guard let alertScheduler else { return }
-        alertScheduler.replan(AlertInputs(enabled: alertSettings?.isOn ?? false, verdict: categoryModel.readVerdict,
-                                          calendarAccess: store.access, rule: visibilityRule,
-                                          read: store.alertReader(), calendar: calendar),
-                              force: force)
+        alertScheduler?.replan(alertInputs(), force: force)
+    }
+
+    /// The app's state as a plan's inputs, read at the moment of asking (also by the scheduler's own follow-up).
+    private func alertInputs() -> AlertInputs {
+        AlertInputs(enabled: alertSettings?.isOn ?? false, verdict: categoryModel.readVerdict,
+                    calendarAccess: store.access, rule: visibilityRule, read: store.alertReader(), calendar: calendar)
     }
 
     /// The system woke Daybook to plan (iOS, `BGAppRefreshTask`). The categories' verdict may wait for the iCloud
