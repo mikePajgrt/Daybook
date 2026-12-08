@@ -46,7 +46,7 @@ V `DaybookCore` vznikne hodnotový typ `VisibilityRule` (`Codable`, `Equatable`,
 
 Obě funkce dávají pro stejnou událost stejnou odpověď; `visibleEvents` je definována přes `isVisible`.
 
-`AppModel` obě svá místa nahradí voláním `VisibilityRule`. Vyhledávání si ponechá záměrnou odchylku (zrušené skrývá vždy, skryté kategorie neuplatňuje, umí hledat i ve vypnutých), ale staví ji ze stejných dílů.
+`AppModel` obě svá místa nahradí voláním `VisibilityRule`. Vyhledávání si ponechá záměrnou odchylku (zrušené skrývá podle předvolby bez ohledu na „Hledat i ve vypnutých“, skryté kategorie neuplatňuje, umí hledat i ve vypnutých), ale staví ji ze stejných dílů.
 
 ### 3.2 Odkrytí okem
 
@@ -56,7 +56,7 @@ Dočasné odkrytí skrytých kategorií (`AppModel.revealsHiddenCategories`) pla
 
 ### 4.1 App Group
 
-Nová skupina `group.app.trim.daybook` v entitlements aplikace pro iOS i macOS. Na Macu se plán M6 nejdřív přesvědčí, že sandboxovaná aplikace i extension kontejner skupiny s tímto identifikátorem opravdu otevřou; kdyby ne, použije se tam tvar s prefixem týmu `XZR6HSC88P.app.trim.daybook`.
+Nová skupina `group.app.trim.daybook` v entitlements aplikace pro iOS i macOS. Na Macu se plán M6 nejdřív přesvědčí, že sandboxovaná aplikace kontejner skupiny s tímto identifikátorem opravdu otevře (extension se ověří v M7, kdy vznikne); kdyby ne, použije se tam tvar s prefixem týmu `XZR6HSC88P.app.trim.daybook`.
 
 ### 4.2 Snímek pravidla
 
