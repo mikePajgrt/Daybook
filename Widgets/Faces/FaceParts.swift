@@ -141,7 +141,7 @@ struct FaceRow: View {
                     .monospacedDigit()
                     .fixedSize()
             }
-            Text(EventWords.title(of: event))
+            Text(WidgetText.title(of: event))
                 .fontWeight(event.isAllDay ? .semibold : nil)
                 .lineLimit(1)
                 .fixedSize(horizontal: wholeTitle, vertical: false)

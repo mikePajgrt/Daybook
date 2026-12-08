@@ -16,13 +16,48 @@ enum WidgetText {
     }
     /// Under the prompt where there is room.
     static var promptDetail: String { String(localized: "Widget pak ukáže nejbližší události.") }
+    /// How much of a title the one-line cut looks at: more than the widest line it serves can show. That line is
+    /// the lock-screen rectangle (about 186 pt on the largest iPhone) after the time; at the smallest text size
+    /// about 48 of the narrowest letters fit there, so 64 characters never hide a prefix that would have fitted.
+    static let titlePrefixCharacters = 64
+    /// At most this many candidates, longest first. 64 characters hold at most 32 words (a letter and a space
+    /// each), so this bound only states what the window already guarantees; dropping the longest candidates
+    /// instead would hide prefixes that fit, dropping the shortest would leave a narrow line with none.
+    static let titlePrefixLimit = titlePrefixCharacters / 2
+
     /// A title cut after whole words, longest first, each ending in "…" ("Návrh API pro…", "Návrh…"), for a
     /// line that holds a time and only part of the title: it never stops inside a word. Empty for one word.
+    /// A title is anyone's text (an invitation brings it): only its first `titlePrefixCharacters` are read, and
+    /// at most `titlePrefixLimit` candidates are made, so the work and the views stay small however long it is.
     static func wordPrefixes(of title: String) -> [String] {
-        let words = title.split(separator: " ", omittingEmptySubsequences: true)
-        guard words.count > 1 else { return [] }
-        return (1..<words.count).reversed().map { words.prefix($0).joined(separator: " ") + "…" }
+        let end = title.index(title.startIndex, offsetBy: titlePrefixCharacters, limitedBy: title.endIndex)
+            ?? title.endIndex
+        var words = title[..<end].split(separator: " ", omittingEmptySubsequences: true)
+        // Cut inside a word: that word is not whole, so it is not offered.
+        if end < title.endIndex, !words.isEmpty, title[end] != " ", title[title.index(before: end)] != " " {
+            words.removeLast()
+        }
+        // Whether the title goes on past the words read (then even all of them end in "…").
+        let more = end < title.endIndex && title[end...].contains { $0 != " " }
+        let longest = min(more ? words.count : words.count - 1, titlePrefixLimit)
+        guard longest > 0 else { return [] }
+        return (1...longest).reversed().map { words.prefix($0).joined(separator: " ") + "…" }
     }
+
+    /// The most of an event's own text (title, place) a face lays out. The widest line, a large widget's row,
+    /// holds about 70 characters at the smallest text size and a title shows on two lines at most, so 200 are
+    /// never seen whole; a longer text is cut there, with "…", before any view measures it.
+    static let shownCharacters = 200
+
+    /// `text` as a face lays it out: at most `shownCharacters`, then "…".
+    static func shown(_ text: String) -> String {
+        guard let end = text.index(text.startIndex, offsetBy: shownCharacters, limitedBy: text.endIndex),
+              end < text.endIndex else { return text }
+        return String(text[..<end]) + "…"
+    }
+
+    /// An event's title as a face lays it out ("Bez názvu" when it has none).
+    static func title(of event: EventInfo) -> String { shown(EventWords.title(of: event)) }
 
     /// The circle with no next event.
     static let noTime = "–"
@@ -64,7 +99,7 @@ enum WidgetText {
 
     /// The inline line above the clock: "14:00 Porada", "Teď: Porada", "Zítra 8:00 Porada".
     static func inline(_ pick: NextEvent.Pick) -> String {
-        let title = EventWords.title(of: pick.event)
+        let title = Self.title(of: pick.event)
         switch pick.reason {
         case .laterToday: return "\(TimeText.time(pick.event.start)) \(title)"
         case .inProgress: return String(localized: "Teď: \(title)")

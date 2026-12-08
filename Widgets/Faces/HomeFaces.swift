@@ -94,13 +94,13 @@ struct SmallNextFace: View {
             FaceWhen(pick: pick, calendar: calendar)
                 .font(.caption)
                 .foregroundStyle(ink.secondary)
-            Text(EventWords.title(of: pick.event))
+            Text(WidgetText.title(of: pick.event))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(ink.usesColor ? AnyShapeStyle(Theme.title(category?.color, passed: false))
                                  : ink.primary)
                 .lineLimit(layout.titleLines)
                 .fixedSize(horizontal: false, vertical: true)
-            if layout.place, let place = pick.event.location, !place.isEmpty {
+            if layout.place, let place = pick.event.location.map(WidgetText.shown), !place.isEmpty {
                 Text(place)
                     .font(.caption)
                     .foregroundStyle(ink.secondary)

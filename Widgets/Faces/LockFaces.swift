@@ -39,11 +39,11 @@ struct LockNextFace: View {
     private func block(_ pick: NextEvent.Pick, titleLines: Int, place: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             LockWhen(pick: pick, calendar: calendar)
-            Text(EventWords.title(of: pick.event))
+            Text(WidgetText.title(of: pick.event))
                 .font(.body)
                 .lineLimit(titleLines)
                 .fixedSize(horizontal: false, vertical: true)
-            if place, let place = pick.event.location, !place.isEmpty {
+            if place, let place = pick.event.location.map(WidgetText.shown), !place.isEmpty {
                 Text(place)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -62,7 +62,7 @@ struct LockNextFace: View {
     /// title's whole words as fit, ending in "…"; the whole title alone when not even its first word fits beside the
     /// time (the circle and the line above the clock carry the time); else the time and the title's start.
     private func line(_ pick: NextEvent.Pick) -> some View {
-        let title = EventWords.title(of: pick.event)
+        let title = WidgetText.title(of: pick.event)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
                 lineTime(pick)
@@ -160,7 +160,7 @@ struct LockAgendaFace: View {
     /// One timed event over two lines: the whole title, the time under it, the station on its line beside both.
     private func stacked(_ event: EventInfo) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(EventWords.title(of: event))
+            Text(WidgetText.title(of: event))
                 .fixedSize()
             Text(TimeText.time(event.start))
                 .monospacedDigit()
