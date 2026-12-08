@@ -77,7 +77,15 @@ enum WidgetText {
         }
     }
 
-    /// A day's heading: "Dnes", "Zítra", then "čtvrtek 19. 11.".
+    /// A day's name beside its number in a heading: "Dnes", "Zítra", then the weekday ("čtvrtek").
+    static func dayName(_ day: Date, now: Date, calendar: Calendar) -> String {
+        if calendar.isDate(day, inSameDayAs: now) { return String(localized: "Dnes") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),
+           calendar.isDate(day, inSameDayAs: tomorrow) { return String(localized: "Zítra") }
+        return day.formatted(.dateTime.weekday(.wide))
+    }
+
+    /// A day's heading for VoiceOver: "Dnes", "Zítra", then "čtvrtek 19. 11.".
     static func day(_ day: Date, now: Date, calendar: Calendar) -> String {
         if calendar.isDate(day, inSameDayAs: now) { return String(localized: "Dnes") }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),

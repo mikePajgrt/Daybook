@@ -141,15 +141,21 @@ struct FaceRow: View {
 }
 
 /// "Ještě 3 události": the last row when events did not fit (the widgets' exception to The Nothing Hidden Rule).
+/// It stands for no single event, so it has no station: it starts where the rows' text starts, leaving the
+/// column of stations to events.
 struct FaceMoreRow: View {
     let count: Int
     let ink: WidgetInk
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
 
     var body: some View {
+        // Wraps between its words rather than cutting one; the faces' fitting decides whether it has the room.
         Text(WidgetText.more(count))
             .font(.caption)
             .foregroundStyle(ink.secondary)
-            .lineLimit(1)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, FaceStationMark.width(unit) + 6)
     }
 }
 
@@ -160,6 +166,10 @@ extension EnvironmentValues {
 }
 
 /// A row's or heading's own tap target in the medium and large faces: a `Link`, or its label alone in renders.
+/// A `Link` paints its label in the accent colour, which reaches every hierarchical style inside it (`.primary`,
+/// `.secondary`: the tinted, clear and Mac-background inks). The label is set back to the plain primary
+/// colour, so a row is drawn in the face's ink whatever the host's accent: no hue of the interface's own
+/// (The Line Is the Only Colour Rule). Explicit colours (the theme's in full colour) are unaffected.
 struct FaceLink<Label: View>: View {
     let destination: URL
     @ViewBuilder let label: () -> Label
@@ -170,24 +180,95 @@ struct FaceLink<Label: View>: View {
         if asLabels {
             label()
         } else {
-            Link(destination: WidgetFace.rowLink(destination, redacted: redaction.contains(.privacy)), label: label)
+            Link(destination: WidgetFace.rowLink(destination, redacted: redaction.contains(.privacy))) {
+                label().foregroundStyle(Color.primary)
+            }
         }
     }
 }
 
-/// A day's heading in the agendas.
+/// When the next event is, in the full form ("13:00–14:30", "Teď, do 14:30", "Zítra 8:00") or, where that is
+/// wider than the room, the short one ("13:00", "Teď", "Zítra 8:00"), then the shortest ("Zítra"). Never cut.
+struct FaceWhen: View {
+    let pick: NextEvent.Pick
+    let calendar: Calendar
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text(WidgetText.when(pick, calendar: calendar))
+            Text(WidgetText.whenShort(pick))
+            Text(WidgetText.whenShortest(pick))
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+    }
+}
+
+/// Today's interchange circle: the day's number reversed out of a filled ink circle (DESIGN.md, Interchange
+/// Circle). The number is cut out of the circle, so it shows the widget's ground in every ink: the theme's in
+/// full colour, the wallpaper's in the tinted, clear and Mac-background inks. `size` is the diameter at the
+/// default text size; it grows with the text, as the number in it does, so the number never leaves the circle.
+struct FaceInterchange: View {
+    let day: Date
+    let calendar: Calendar
+    let ink: WidgetInk
+    var size: CGFloat = 20
+    var font: Font = .caption.weight(.bold)
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
+
+    static func diameter(_ size: CGFloat, unit: CGFloat) -> CGFloat { size * unit }
+
+    /// The day's number alone ("17", not the Czech ordinal "17."), as the app's month writes it.
+    static func number(_ day: Date, calendar: Calendar) -> String { String(calendar.component(.day, from: day)) }
+
+    var body: some View {
+        let diameter = Self.diameter(size, unit: unit)
+        Circle()
+            .fill(ink.primary)
+            .overlay {
+                Text(Self.number(day, calendar: calendar))
+                    .font(font)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                    .blendMode(.destinationOut)
+            }
+            .compositingGroup()
+            .frame(width: diameter, height: diameter)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A day's heading in the large agenda: today's number in the interchange circle, another day's number bold in
+/// a slot as wide, then "Dnes", "Zítra" or the weekday. VoiceOver hears the full date.
 struct FaceDayHeading: View {
     let day: Date
     let now: Date
     let calendar: Calendar
     let ink: WidgetInk
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
 
     var body: some View {
-        Text(WidgetText.day(day, now: now, calendar: calendar))
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(ink.primary)
-            .lineLimit(1)
-            .accessibilityAddTraits(.isHeader)
+        let isToday = calendar.isDate(day, inSameDayAs: now)
+        HStack(spacing: 6) {
+            if isToday {
+                FaceInterchange(day: day, calendar: calendar, ink: ink)
+            } else {
+                Text(FaceInterchange.number(day, calendar: calendar))
+                    .font(.caption.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(ink.primary)
+                    .fixedSize()
+                    .frame(width: FaceInterchange.diameter(20, unit: unit))
+            }
+            Text(WidgetText.dayName(day, now: now, calendar: calendar))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(ink.primary)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WidgetText.day(day, now: now, calendar: calendar))
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -197,10 +278,13 @@ struct FittingRows<Content: View>: View {
     let maximum: Int
     @ViewBuilder let content: (Int) -> Content
 
+    /// More rows than any face holds at the smallest text size (a large widget there holds about twenty), so the
+    /// largest candidate is never cut short by this bound; more would only cost layout passes.
+    static var candidateLimit: Int { 24 }
+
     var body: some View {
         ViewThatFits(in: .vertical) {
-            // A large widget holds about a dozen rows; more candidates would only cost layout passes.
-            ForEach(Array((0...min(maximum, 14)).reversed()), id: \.self) { n in
+            ForEach(Array((0...min(maximum, Self.candidateLimit)).reversed()), id: \.self) { n in
                 content(n)
             }
         }
