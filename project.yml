@@ -74,8 +74,10 @@ targets:
         # Mac: closing the window does not quit the app (see MacAppDelegate).
         NSSupportsAutomaticTermination: false
         NSSupportsSuddenTermination: false
-        # iCloud sync, step 4 of 4 (see docs/superpowers/plans/2026-11-17-m4-categories.md):
-        UIBackgroundModes: [remote-notification]
+        # iCloud sync, step 4 of 4 (see docs/superpowers/plans/2026-11-17-m4-categories.md), and the system's
+        # occasional wake-up to plan Daybook's alerts (docs/superpowers/plans/2026-12-08-m8-alerts.md). iOS only.
+        UIBackgroundModes: [remote-notification, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [app.trim.daybook.alerts]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

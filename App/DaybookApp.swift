@@ -140,7 +140,12 @@ struct DaybookApp: App {
         // Daybook's own alerts (docs/superpowers/plans/2026-12-08-m8-alerts.md). Only here: the demo gets a staged
         // centre and no scheduler, so it never plans, cancels or asks anything of the system.
         let alertCenter = SystemAlertCenter(provisional: AlertProbe.isProvisional)
-        let alertScheduler = AlertScheduler(center: alertCenter, background: nil)
+        #if os(iOS)
+        let background: AlertBackgroundRefreshing? = AlertBackgroundRefresh()
+        #else
+        let background: AlertBackgroundRefreshing? = nil
+        #endif
+        let alertScheduler = AlertScheduler(center: alertCenter, background: background)
         alertScheduler.logsRequests = AlertProbe.logsRequests
         let model = AppModel(store: EventKitCalendarStore(), categoryStore: CategoryContainer.makeStore(),
                              calendar: calendar, snapshotWriter: VisibilitySnapshotWriter.appGroup(),
@@ -172,6 +177,11 @@ struct DaybookApp: App {
         #else
         WindowGroup { content }
             .commands { ViewCommands(model: model) }
+            // The system's wake-up to plan Daybook's alerts (spec 6.3). In demo mode the model has no scheduler and
+            // nothing is ever submitted, so this never runs there.
+            .backgroundTask(.appRefresh(AlertBackgroundRefresh.identifier)) {
+                await model.refreshAlertsInBackground()
+            }
         #endif
     }
 
