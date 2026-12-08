@@ -121,6 +121,7 @@ targets:
       - path: App/System/SwiftDataCategoryStore.swift
       - path: App/System/CategoryContainer.swift
       - path: App/System/AppGroup.swift
+      - path: App/System/VisibilitySnapshotWriter.swift
     dependencies:
       - package: DaybookCore
     settings:
