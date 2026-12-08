@@ -1,12 +1,6 @@
 import DaybookCore
 import SwiftUI
 
-#if canImport(UIKit)
-import UIKit
-#elseif canImport(AppKit)
-import AppKit
-#endif
-
 extension EnvironmentValues {
     /// The colour theme chosen in Settings; every `Theme` colour resolves against it.
     @Entry var colorTheme: ColorTheme = .default
@@ -140,24 +134,6 @@ enum Theme {
     }
 }
 
-/// The world's motion: the platform's own, and nothing that moves under Reduce Motion.
-enum Motion {
-    /// Re-laying-out after a calendar or category is switched on or off: the system's default spring,
-    /// which the rows close up with. Under Reduce Motion the content crossfades instead (see `crossfadeID`).
-    static func filterChange(reduceMotion: Bool) -> Animation {
-        reduceMotion ? .default : .spring
-    }
-
-    /// Whether the system asks for less motion right now, for code outside a view.
-    @MainActor static var reduceMotion: Bool {
-        #if canImport(UIKit)
-        UIAccessibility.isReduceMotionEnabled
-        #else
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        #endif
-    }
-}
-
 extension Color {
     init(_ rgba: RGBA) {
         self.init(.sRGB, red: rgba.r, green: rgba.g, blue: rgba.b, opacity: rgba.a)
@@ -207,6 +183,17 @@ private struct ThemeTint: ViewModifier {
             content.foregroundStyle(resolved)
         } else {
             content.tint(resolved)
+        }
+    }
+}
+
+extension AppearanceChoice {
+    /// The scheme to force, or `nil` to follow the system.
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
         }
     }
 }

@@ -88,7 +88,7 @@ enum CategoryText {
 
     /// For VoiceOver: "kategorie Porady".
     static func spoken(_ category: Category) -> String {
-        String(localized: "kategorie \(category.name)")
+        EventWords.category(category)
     }
 
     static func problem(_ problem: CategoryNameProblem) -> String {

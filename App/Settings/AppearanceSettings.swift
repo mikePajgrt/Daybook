@@ -11,17 +11,6 @@ enum AppearanceSettings {
     nonisolated(unsafe) static var store: UserDefaults = .standard
 }
 
-extension AppearanceChoice {
-    /// The scheme to force, or `nil` to follow the system.
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .system: nil
-        case .light: .light
-        case .dark: .dark
-        }
-    }
-}
-
 /// Applies the stored theme and appearance to a window or scene. Every window and the Settings scene
 /// read the same stored values, so a change shows everywhere at once.
 struct ThemedRoot: ViewModifier {

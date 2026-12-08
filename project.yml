@@ -120,6 +120,13 @@ targets:
     sources:
       - path: Widgets
       - path: App/System/AppGroup.swift
+      - path: App/System/EventKitEvents.swift
+      - path: App/Theme/Theme.swift
+      - path: App/Theme/Hatch.swift
+      - path: App/Theme/StationMark.swift
+      - path: App/Shell/TimeText.swift
+      - path: App/Shell/EventWords.swift
+      - path: App/Categories/CategorySymbolsView.swift
     dependencies:
       - package: DaybookCore
     info:
