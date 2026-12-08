@@ -14,17 +14,48 @@ import Testing
         return defaults
     }
 
+    private func verdict(_ role: CategoryStoreRole, _ account: CloudAccount, imported: Bool,
+                         readFailed: Bool = false) -> CategoryReadVerdict {
+        CategoryReadTrust.verdict(role: role, account: account, firstImportFinished: imported, readFailed: readFailed)
+    }
+
     private func reliable(_ role: CategoryStoreRole, _ account: CloudAccount, imported: Bool,
                           readFailed: Bool = false) -> Bool {
-        CategoryReadTrust.readsReliably(role: role, account: account, firstImportFinished: imported, readFailed: readFailed)
+        verdict(role, account, imported: imported, readFailed: readFailed) == .reliable
     }
 
     // MARK: The rule
 
     @Test func aNewDeviceBeforeItsFirstImportIsNotReliable() {
-        #expect(!reliable(.synced, .available, imported: false))
-        #expect(!reliable(.synced, .unknown, imported: false))
-        #expect(!reliable(.synced, .uncertain, imported: false))
+        #expect(verdict(.synced, .available, imported: false) == .unreliable)
+        #expect(verdict(.synced, .uncertain, imported: false) == .unreliable)
+    }
+
+    /// Before the account status is known, a synced store without a finished import is neither: the file is left
+    /// as it is, so a launch without an account does not delete and rewrite it.
+    @Test func aSyncedStoreWithoutAnImportIsUndecidedUntilTheAccountIsKnown() {
+        #expect(verdict(.synced, .unknown, imported: false) == .undecided)
+        // Then: no account makes it reliable, an account without the import unreliable.
+        #expect(verdict(.synced, .absent, imported: false) == .reliable)
+        #expect(verdict(.synced, .available, imported: false) == .unreliable)
+        #expect(verdict(.synced, .uncertain, imported: false) == .unreliable)
+    }
+
+    @Test func onlyThatCombinationIsUndecided() {
+        for role in [CategoryStoreRole.deviceOnly, .fallback, .synced] {
+            for account in [CloudAccount.unknown, .available, .absent, .uncertain] {
+                for imported in [false, true] {
+                    for readFailed in [false, true] {
+                        let undecided = verdict(role, account, imported: imported, readFailed: readFailed) == .undecided
+                        #expect(undecided == (role == .synced && account == .unknown && !imported && !readFailed))
+                    }
+                }
+            }
+        }
+        // A failed read and the fallback are unreliable at once, also while the account is unknown.
+        #expect(verdict(.synced, .unknown, imported: false, readFailed: true) == .unreliable)
+        #expect(verdict(.fallback, .unknown, imported: false) == .unreliable)
+        #expect(verdict(.synced, .unknown, imported: true) == .reliable)
     }
 
     @Test func aSyncedStoreIsReliableOnceItsFirstImportFinished() {

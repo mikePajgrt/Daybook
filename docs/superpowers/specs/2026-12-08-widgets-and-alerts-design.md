@@ -92,7 +92,7 @@ Aplikace snímek nezapíše a existující soubor smaže, když nemá jistotu, �
 - čtení kategorií nebo přiřazení selhalo,
 - synchronizovaný store s přihlášeným iCloudem ještě na tomto zařízení nedokončil první úspěšný import z iCloudu (nové zařízení, nová instalace, jiný účet, nový soubor storu, i první spuštění po aktualizaci). Dokončený import si aplikace pamatuje pro konkrétní soubor storu; změna účtu nebo odhlášení iCloudu ho zapomene. Import, který skončí chybou, stav nemění.
 
-Jakmile čtení zase spolehlivé je, aplikace snímek zapíše. Synchronizovaný store bez přihlášeného iCloudu a zvolený lokální store nic neimportují, takže se na ně podmínka importu nevztahuje.
+Jakmile čtení zase spolehlivé je, aplikace snímek zapíše. Synchronizovaný store bez přihlášeného iCloudu a zvolený lokální store nic neimportují, takže se na ně podmínka importu nevztahuje. Dokud u synchronizovaného storu bez dokončeného importu nepřišla odpověď o stavu iCloud účtu, aplikace soubor nechá, jak je (nezapíše ho ani nesmaže); když odpověď nepřijde do 10 sekund nebo skončí chybou, platí to jako nejistý účet a soubor se smaže.
 
 ### 4.4 Demo režim
 

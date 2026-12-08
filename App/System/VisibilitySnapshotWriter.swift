@@ -28,6 +28,17 @@ final class VisibilitySnapshotWriter {
         return VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder))
     }
 
+    /// Acts on how the categories were read: reliable writes the snapshot `make` builds, unreliable deletes the
+    /// file (`withhold()`), undecided leaves the file as it is and builds nothing. Returns whether the file changed.
+    @discardableResult
+    func apply(_ verdict: CategoryReadVerdict, snapshot make: () -> VisibilitySnapshot) -> Bool {
+        switch verdict {
+        case .reliable: return publish(make())
+        case .unreliable: return withhold()
+        case .undecided: return false
+        }
+    }
+
     /// Writes `snapshot` unless it is the one last written. Returns whether it wrote (M7 reloads the widgets then).
     @discardableResult
     func publish(_ snapshot: VisibilitySnapshot) -> Bool {

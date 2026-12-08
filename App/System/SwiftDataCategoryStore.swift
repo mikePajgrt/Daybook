@@ -73,14 +73,25 @@ final class SwiftDataCategoryStore: CategoryStore {
 
     deinit { observers.forEach(NotificationCenter.default.removeObserver) }
 
+    /// How long the first account status may take before it counts as `.uncertain`: until it comes, a synced store
+    /// without a finished import is undecided and the snapshot is left as it is, which must not last for ever.
+    static let accountStatusDeadline: DispatchTimeInterval = .seconds(10)
+
     /// Signed in and allowed: syncing. Anything else: kept on the device until iCloud is back.
+    /// Every answer that changes the state or the account is announced, so the snapshot is decided again.
     private func refreshAccountStatus() {
         guard let cloudContainerID else { return }
-        CKContainer(identifier: cloudContainerID).accountStatus { [weak self] status, _ in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.accountStatusDeadline) { [weak self] in
+            guard let self, self.account == .unknown else { return }
+            self.account = .uncertain
+            self.continuation.yield()
+        }
+        CKContainer(identifier: cloudContainerID).accountStatus { [weak self] status, error in
             DispatchQueue.main.async {
                 guard let self else { return }
                 let state: CategorySyncState = status == .available ? .syncing : .iCloudUnavailable
-                let account = CloudAccount(status)
+                // A failed request (it reports `.couldNotDetermine`) is uncertain, never undecided.
+                let account = error == nil ? CloudAccount(status) : .uncertain
                 // Signed out: whichever account signs in next needs its own first import.
                 let forgot = account == .absent && self.firstImport.forget()
                 if state != self.syncState || account != self.account || forgot {
@@ -94,14 +105,14 @@ final class SwiftDataCategoryStore: CategoryStore {
 
     // MARK: Reading
 
-    var readsReliably: Bool {
+    var readVerdict: CategoryReadVerdict {
         let role: CategoryStoreRole = cloudContainerID != nil ? .synced : isFallback ? .fallback : .deviceOnly
-        return CategoryReadTrust.readsReliably(role: role, account: account,
-                                               firstImportFinished: firstImport.hasFinished(store: storeID),
-                                               readFailed: categoriesReadFailed || assignmentsReadFailed)
+        return CategoryReadTrust.verdict(role: role, account: account,
+                                         firstImportFinished: firstImport.hasFinished(store: storeID),
+                                         readFailed: categoriesReadFailed || assignmentsReadFailed)
     }
 
-    // A failed fetch still reads as empty for the app's own views; `readsReliably` reports it.
+    // A failed fetch still reads as empty for the app's own views; `readVerdict` reports it.
     private func categoryRecords() -> [CategoryRecord] {
         let records = try? context.fetch(FetchDescriptor<CategoryRecord>())
         categoriesReadFailed = records == nil

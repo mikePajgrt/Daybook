@@ -22,19 +22,33 @@ public enum CloudAccount: Sendable {
     case uncertain
 }
 
+/// What may happen with categories read from a store (spec 4.3).
+public enum CategoryReadVerdict: Sendable {
+    /// Everything the user has: the snapshot is written.
+    case reliable
+    /// Possibly incomplete: the snapshot file is deleted.
+    case unreliable
+    /// Not known yet (the iCloud account status has not come): the snapshot file is left as it is.
+    case undecided
+}
+
 /// Whether categories read from a store are everything the user has and may leave the app (spec 4.3).
 public enum CategoryReadTrust {
-    /// A failed read and the fallback store never are. A synced store with an account that may import is only
-    /// after its first import from iCloud finished on this device (`FirstImportMemory`); before it, a new device,
-    /// a reinstall or another account holds nothing or only part of what other devices synced. Without an account
-    /// nothing is imported, so what the store holds is all there is.
-    public static func readsReliably(role: CategoryStoreRole, account: CloudAccount, firstImportFinished: Bool,
-                                     readFailed: Bool) -> Bool {
-        guard !readFailed else { return false }
+    /// A failed read and the fallback store are unreliable. A synced store with an account that may import is
+    /// reliable only after its first import from iCloud finished on this device (`FirstImportMemory`); before it, a
+    /// new device, a reinstall or another account holds nothing or only part of what other devices synced. Without
+    /// an account nothing is imported, so what the store holds is all there is. A synced store without a finished
+    /// import whose account status has not come yet is undecided, so a launch without an account neither deletes
+    /// nor rewrites the snapshot.
+    public static func verdict(role: CategoryStoreRole, account: CloudAccount, firstImportFinished: Bool,
+                               readFailed: Bool) -> CategoryReadVerdict {
+        guard !readFailed else { return .unreliable }
         switch role {
-        case .deviceOnly: return true
-        case .fallback: return false
-        case .synced: return account == .absent || firstImportFinished
+        case .deviceOnly: return .reliable
+        case .fallback: return .unreliable
+        case .synced:
+            if account == .absent || firstImportFinished { return .reliable }
+            return account == .unknown ? .undecided : .unreliable
         }
     }
 }

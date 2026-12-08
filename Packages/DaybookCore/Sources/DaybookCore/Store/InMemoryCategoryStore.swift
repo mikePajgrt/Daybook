@@ -21,7 +21,7 @@ public final class InMemoryCategoryStore: CategoryStore {
     }
 
     /// `.notSaved` marks the app's last resort when no file opened; the demo and tests use other states.
-    public var readsReliably: Bool { syncState != .notSaved }
+    public var readVerdict: CategoryReadVerdict { syncState != .notSaved ? .reliable : .unreliable }
 
     public func categories() -> [Category] { CategoryRules.sorted(stored) }
 

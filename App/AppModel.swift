@@ -230,15 +230,14 @@ final class AppModel {
     /// Unchanged snapshots are not written again; without a writer (demo mode, the unsigned build) nothing is
     /// written. Categories that were not read reliably (an emergency store, a failed read, a synced store before
     /// its first import from iCloud finished) never leave the app: the file is deleted instead, so the widgets show
-    /// nothing rather than events the user hides (spec 4.3).
+    /// nothing rather than events the user hides. While that is undecided (the iCloud account status has not come)
+    /// the file is left as it is (spec 4.3).
     func publishSnapshot() {
         guard let snapshotWriter else { return }
-        guard categoryModel.readsReliably else {
-            snapshotWriter.withhold()
-            return
+        snapshotWriter.apply(categoryModel.readVerdict) {
+            VisibilitySnapshot(rule: visibilityRule, categories: categoryModel.categories, theme: colorTheme,
+                               appearance: appearance)
         }
-        snapshotWriter.publish(VisibilitySnapshot(rule: visibilityRule, categories: categoryModel.categories,
-                                                  theme: colorTheme, appearance: appearance))
     }
 
     /// The colour theme changed in Settings.

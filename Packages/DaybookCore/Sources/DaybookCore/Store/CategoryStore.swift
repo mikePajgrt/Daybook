@@ -26,11 +26,12 @@ public enum CategoryStoreError: Error, Equatable, Sendable {
 public protocol CategoryStore: AnyObject {
     var syncState: CategorySyncState { get }
     /// Whether the last `categories()` and `assignments()` can be trusted to be everything the user has:
-    /// `false` for an emergency store (memory, or the device-only file standing in for a synced store that
+    /// `.unreliable` for an emergency store (memory, or the device-only file standing in for a synced store that
     /// failed), after a read that failed, and for a synced store with an iCloud account until its first import
-    /// from iCloud finished on this device (`CategoryReadTrust`). Only what reads reliably may leave the app (the
-    /// visibility snapshot); the app itself shows whatever it read.
-    var readsReliably: Bool { get }
+    /// from iCloud finished on this device; `.undecided` while a synced store without that import waits for the
+    /// account status (`CategoryReadTrust`). Only what reads reliably may leave the app (the visibility
+    /// snapshot); the app itself shows whatever it read.
+    var readVerdict: CategoryReadVerdict { get }
 
     /// All categories, by order then name.
     func categories() -> [Category]
@@ -62,6 +63,9 @@ public protocol CategoryStore: AnyObject {
 }
 
 extension CategoryStore {
+    /// `readVerdict` is `.reliable`.
+    public var readsReliably: Bool { readVerdict == .reliable }
+
     /// Gives the series that "this and future events" split off from `oldID` the categories it had.
     public func carryOver(from oldID: String, to newID: String, splitAt start: Date) throws {
         for item in assignments().carriedOver(from: oldID, to: newID, splitAt: start) {

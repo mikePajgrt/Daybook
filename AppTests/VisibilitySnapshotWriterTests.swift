@@ -90,4 +90,36 @@ import Testing
         defer { try? FileManager.default.removeItem(at: missing) }
         #expect(writer.publish(snapshot()))
     }
+
+    @Test func anUndecidedVerdictLeavesAnOldFileAsItIs() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // Written in an earlier launch.
+        try VisibilitySnapshotFile(directory: folder).write(snapshot(theme: .kiss))
+        let writer = VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder))
+        let modified = try FileManager.default.attributesOfItem(atPath: writer.file.url.path)[.modificationDate] as? Date
+        #expect(!writer.apply(.undecided) { snapshot() })
+        #expect(writer.file.read() == .valid(snapshot(theme: .kiss)))
+        #expect(try FileManager.default.attributesOfItem(atPath: writer.file.url.path)[.modificationDate] as? Date == modified)
+    }
+
+    @Test func anUndecidedVerdictWritesNoNewFile() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writer = VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder))
+        #expect(!writer.apply(.undecided) { snapshot() })
+        #expect(writer.file.read() == .unknown(.missing))
+    }
+
+    @Test func aReliableVerdictWritesAndAnUnreliableOneDeletes() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writer = VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder))
+        #expect(writer.apply(.reliable) { snapshot() })
+        #expect(writer.file.read() == .valid(snapshot()))
+        #expect(!writer.apply(.undecided) { snapshot(theme: .slate) })
+        #expect(writer.file.read() == .valid(snapshot()))
+        #expect(writer.apply(.unreliable) { snapshot() })
+        #expect(writer.file.read() == .unknown(.missing))
+    }
 }
