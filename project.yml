@@ -104,6 +104,7 @@ targets:
         # Task 1). Registered for the app id app.trim.daybook; on the Mac the team-prefixed form
         # XZR6HSC88P.app.trim.daybook is the fallback, set with "DAYBOOK_APP_GROUP[sdk=macosx*]".
         DAYBOOK_APP_GROUP: group.app.trim.daybook
+        "DAYBOOK_APP_GROUP[sdk=macosx*]": XZR6HSC88P.app.trim.daybook
       configs:
         Release:
           DAYBOOK_CLOUDKIT_ENVIRONMENT: Production
