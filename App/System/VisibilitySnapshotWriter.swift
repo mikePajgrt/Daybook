@@ -4,7 +4,9 @@ import OSLog
 
 /// Writes the visibility snapshot into the App Group container when it changed (spec 4.2). The first snapshot
 /// of a launch is always written. A failure is logged and the next change tries again; it never interrupts the
-/// user. Demo mode has no writer (`DaybookApp`), so it never overwrites the user's snapshot.
+/// user. When the categories could not be read reliably the file is deleted instead (`withhold()`), so a reader
+/// finds nothing rather than an old or incomplete rule. Demo mode has no writer (`DaybookApp`), so it never
+/// writes or deletes the user's snapshot.
 @MainActor
 final class VisibilitySnapshotWriter {
     private static let log = Logger(subsystem: "app.trim.daybook", category: "snapshot")
@@ -36,6 +38,23 @@ final class VisibilitySnapshotWriter {
             return true
         } catch {
             Self.log.error("Writing the visibility snapshot failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
+    /// The categories could not be read reliably: deletes the file, so readers see `.unknown(.missing)` and show
+    /// nothing, rather than a stale snapshot or one without the hidden categories. The next `publish` writes
+    /// again. Returns whether it deleted a file; without one, nothing happens.
+    @discardableResult
+    func withhold() -> Bool {
+        lastWritten = nil
+        guard FileManager.default.fileExists(atPath: file.url.path) else { return false }
+        do {
+            try FileManager.default.removeItem(at: file.url)
+            Self.log.error("The categories could not be read reliably; the visibility snapshot was deleted")
+            return true
+        } catch {
+            Self.log.error("Deleting the visibility snapshot failed: \(error.localizedDescription, privacy: .public)")
             return false
         }
     }

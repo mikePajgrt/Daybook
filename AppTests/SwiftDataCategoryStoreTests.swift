@@ -271,4 +271,25 @@ import Testing
         // Moving again finds nothing to move.
         #expect(try CategoryContainer.moveCategories(from: local, into: synced) == (0, 0))
     }
+
+    @Test func aChosenDeviceOnlyStoreReadsReliablyAFallbackDoesNot() throws {
+        let chosen = SwiftDataCategoryStore(container: try Self.container(), cloudContainerID: nil, state: .localOnly)
+        _ = chosen.categories()
+        _ = chosen.assignments()
+        #expect(chosen.readsReliably)
+        let fallback = SwiftDataCategoryStore(container: try Self.container(), cloudContainerID: nil,
+                                              state: .iCloudUnavailable, isFallback: true)
+        _ = fallback.categories()
+        _ = fallback.assignments()
+        #expect(!fallback.readsReliably)
+    }
+
+    @Test func theDeviceOnlyStoreIsAFallbackOnlyWhenTheBuildSyncs() {
+        let chosen = CategoryContainer.deviceOnlyRole(cloudContainerID: nil)
+        #expect(chosen.state == .localOnly)
+        #expect(!chosen.isFallback)
+        let fallback = CategoryContainer.deviceOnlyRole(cloudContainerID: "iCloud.app.trim.daybook")
+        #expect(fallback.state == .iCloudUnavailable)
+        #expect(fallback.isFallback)
+    }
 }

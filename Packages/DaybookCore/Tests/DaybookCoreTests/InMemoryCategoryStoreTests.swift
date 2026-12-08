@@ -87,4 +87,10 @@ import Testing
         #expect(store.syncState == .iCloudUnavailable)
         #expect(InMemoryCategoryStore().syncState == .localOnly)
     }
+
+    @Test func onlyTheEmergencyMemoryStoreIsUnreliable() {
+        #expect(InMemoryCategoryStore().readsReliably)
+        #expect(InMemoryCategoryStore(syncState: .iCloudUnavailable).readsReliably)
+        #expect(!InMemoryCategoryStore(syncState: .notSaved).readsReliably)
+    }
 }

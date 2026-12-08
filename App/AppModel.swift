@@ -228,10 +228,16 @@ final class AppModel {
 
     /// Hands the rule, the categories, the theme and the appearance to the widgets and alerts (spec 4.2).
     /// Unchanged snapshots are not written again; without a writer (demo mode, the unsigned build) nothing is
-    /// written.
+    /// written. Categories that were not read reliably (an emergency store, a failed read) never leave the app:
+    /// the file is deleted instead, so the widgets show nothing rather than events the user hides (spec 4.3).
     func publishSnapshot() {
-        snapshotWriter?.publish(VisibilitySnapshot(rule: visibilityRule, categories: categoryModel.categories,
-                                                   theme: colorTheme, appearance: appearance))
+        guard let snapshotWriter else { return }
+        guard categoryModel.readsReliably else {
+            snapshotWriter.withhold()
+            return
+        }
+        snapshotWriter.publish(VisibilitySnapshot(rule: visibilityRule, categories: categoryModel.categories,
+                                                  theme: colorTheme, appearance: appearance))
     }
 
     /// The colour theme changed in Settings.

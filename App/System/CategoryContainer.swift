@@ -61,12 +61,19 @@ enum CategoryContainer {
         }
         do {
             let container = try ModelContainer(for: schema, configurations: localConfiguration())
-            return SwiftDataCategoryStore(container: container, cloudContainerID: nil,
-                                          state: cloudContainerID == nil ? .localOnly : .iCloudUnavailable)
+            let role = deviceOnlyRole(cloudContainerID: cloudContainerID)
+            return SwiftDataCategoryStore(container: container, cloudContainerID: nil, state: role.state,
+                                          isFallback: role.isFallback)
         } catch {
             log.error("The category store did not open: \(error.localizedDescription, privacy: .public)")
             return InMemoryCategoryStore(syncState: .notSaved)
         }
+    }
+
+    /// The device-only store is the build's choice when it syncs nothing, and a fallback when this build syncs
+    /// (`cloudContainerID` set) but the synced store did not open: then it may lack categories from other devices.
+    static func deviceOnlyRole(cloudContainerID: String?) -> (state: CategorySyncState, isFallback: Bool) {
+        cloudContainerID == nil ? (.localOnly, false) : (.iCloudUnavailable, true)
     }
 
     // MARK: Configurations

@@ -10,13 +10,21 @@ final class SwiftDataCategoryStore: CategoryStore {
     private let context: ModelContext
     private let cloudContainerID: String?
     private(set) var syncState: CategorySyncState
+    /// The device-only file opened because the synced store failed: it may lack what other devices hold.
+    private let isFallback: Bool
+    /// The last fetch of each kind failed (and read as empty).
+    private var categoriesReadFailed = false
+    private var assignmentsReadFailed = false
     let changes: AsyncStream<Void>
     private let continuation: AsyncStream<Void>.Continuation
     private var observers: [NSObjectProtocol] = []
 
     /// `cloudContainerID` is set when the container syncs; its account status then decides the state.
-    init(container: ModelContainer, cloudContainerID: String?, state: CategorySyncState = .syncing) {
+    /// `isFallback`: this device-only store stands in for a synced one that did not open.
+    init(container: ModelContainer, cloudContainerID: String?, state: CategorySyncState = .syncing,
+         isFallback: Bool = false) {
         context = ModelContext(container)
+        self.isFallback = isFallback
         context.autosaveEnabled = false
         self.cloudContainerID = cloudContainerID
         syncState = cloudContainerID == nil ? state : .syncing
@@ -54,12 +62,19 @@ final class SwiftDataCategoryStore: CategoryStore {
 
     // MARK: Reading
 
+    var readsReliably: Bool { !isFallback && !categoriesReadFailed && !assignmentsReadFailed }
+
+    // A failed fetch still reads as empty for the app's own views; `readsReliably` reports it.
     private func categoryRecords() -> [CategoryRecord] {
-        (try? context.fetch(FetchDescriptor<CategoryRecord>())) ?? []
+        let records = try? context.fetch(FetchDescriptor<CategoryRecord>())
+        categoriesReadFailed = records == nil
+        return records ?? []
     }
 
     private func assignmentRecords() -> [CategoryAssignmentRecord] {
-        (try? context.fetch(FetchDescriptor<CategoryAssignmentRecord>())) ?? []
+        let records = try? context.fetch(FetchDescriptor<CategoryAssignmentRecord>())
+        assignmentsReadFailed = records == nil
+        return records ?? []
     }
 
     func categories() -> [Category] {

@@ -25,6 +25,11 @@ public enum CategoryStoreError: Error, Equatable, Sendable {
 /// Implementations are used from the main actor only.
 public protocol CategoryStore: AnyObject {
     var syncState: CategorySyncState { get }
+    /// Whether the last `categories()` and `assignments()` can be trusted to be everything the user has:
+    /// `false` for an emergency store (memory, or the device-only file standing in for a synced store that
+    /// failed) and after a read that failed. Only what reads reliably may leave the app (the visibility
+    /// snapshot); the app itself shows whatever it read.
+    var readsReliably: Bool { get }
 
     /// All categories, by order then name.
     func categories() -> [Category]

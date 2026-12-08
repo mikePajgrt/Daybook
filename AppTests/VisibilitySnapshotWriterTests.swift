@@ -47,6 +47,41 @@ import Testing
         #expect(!writer.publish(snapshot(appearance: .dark)))
     }
 
+    @Test func withholdingDeletesTheFileAndWritesNothing() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writer = VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder))
+        writer.publish(snapshot())
+        #expect(writer.withhold())
+        #expect(writer.file.read() == .unknown(.missing))
+    }
+
+    @Test func withholdingAgainChangesNothing() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writer = VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder))
+        writer.publish(snapshot())
+        writer.withhold()
+        #expect(!writer.withhold())
+        #expect(writer.file.read() == .unknown(.missing))
+        // Also when nothing was ever written in this launch, but an old file lies there.
+        try VisibilitySnapshotFile(directory: folder).write(snapshot(theme: .kiss))
+        let fresh = VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder))
+        #expect(fresh.withhold())
+        #expect(!fresh.withhold())
+        #expect(fresh.file.read() == .unknown(.missing))
+    }
+
+    @Test func reliableCategoriesAgainWriteTheSameSnapshotAgain() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let writer = VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder))
+        writer.publish(snapshot())
+        writer.withhold()
+        #expect(writer.publish(snapshot()))
+        #expect(writer.file.read() == .valid(snapshot()))
+    }
+
     @Test func aFailedWriteIsTriedAgain() throws {
         let missing = FileManager.default.temporaryDirectory.appending(path: "SnapshotWriterTests-\(UUID().uuidString)")
         let writer = VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: missing))

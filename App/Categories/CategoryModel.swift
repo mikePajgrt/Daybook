@@ -35,12 +35,17 @@ final class CategoryModel {
         reload()
     }
 
+    /// Whether `categories` and `assignments` are everything the user has (`CategoryStore.readsReliably` at the
+    /// last `reload()`); `false` until the first one. Only then may they leave the app in the snapshot.
+    @ObservationIgnored private(set) var readsReliably = false
+
     /// Reads the store. Only values that changed are assigned.
     func reload() {
         let newCategories = store.categories()
         if newCategories != categories { categories = newCategories }
         let newAssignments = store.assignments()
         if newAssignments != assignments { assignments = newAssignments }
+        readsReliably = store.readsReliably
         if store.syncState != syncState { syncState = store.syncState }
     }
 
