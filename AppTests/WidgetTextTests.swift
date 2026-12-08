@@ -50,4 +50,32 @@ import Testing
         let exact = String(repeating: "x", count: WidgetText.shownCharacters)
         #expect(WidgetText.shown(exact) == exact)
     }
+
+    /// A few characters can be megabytes: one letter carrying tens of thousands of combining marks is one
+    /// `Character`. The bound counts Unicode scalars as well.
+    @Test func combiningMarksCannotSlipPastTheBound() {
+        let heavy = "a" + String(repeating: "\u{0301}", count: 50_000)
+        let many = String(repeating: heavy + " ", count: 20)
+        for text in [heavy, many, heavy + " " + heavy] {
+            let start = ContinuousClock.now
+            let shown = WidgetText.shown(text)
+            let prefixes = WidgetText.wordPrefixes(of: text)
+            let elapsed = ContinuousClock.now - start
+            #expect(shown.unicodeScalars.count <= WidgetText.shownScalars + 1)
+            #expect(shown.hasSuffix("…"))
+            #expect(prefixes.count <= WidgetText.titlePrefixLimit)
+            #expect(prefixes.allSatisfy { $0.unicodeScalars.count <= WidgetText.titlePrefixScalars + 1 })
+            #expect(elapsed < .milliseconds(200))
+        }
+    }
+
+    @Test func decomposedAccentsAndEmojiSequencesPassUnchanged() {
+        let nfd = "Příští událost".decomposedStringWithCanonicalMapping
+        #expect(nfd.unicodeScalars.count > nfd.count)
+        let family = "👨‍👩‍👧‍👦 Rodinný výlet 🏳️‍🌈"
+        for text in [nfd, family, "Příští událost", nfd + " " + family] {
+            #expect(WidgetText.shown(text) == text)
+            #expect(WidgetText.wordPrefixes(of: text) == Self.unbounded(text), "\(text)")
+        }
+    }
 }

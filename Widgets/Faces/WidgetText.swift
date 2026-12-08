@@ -20,40 +20,62 @@ enum WidgetText {
     /// the lock-screen rectangle (about 186 pt on the largest iPhone) after the time; at the smallest text size
     /// about 48 of the narrowest letters fit there, so 64 characters never hide a prefix that would have fitted.
     static let titlePrefixCharacters = 64
+    /// The same window in Unicode scalars (`scalarsPerCharacter` each), so a few characters heavy with combining
+    /// marks cannot carry megabytes past it.
+    static let titlePrefixScalars = titlePrefixCharacters * scalarsPerCharacter
     /// At most this many candidates, longest first. 64 characters hold at most 32 words (a letter and a space
     /// each), so this bound only states what the window already guarantees; dropping the longest candidates
     /// instead would hide prefixes that fit, dropping the shortest would leave a narrow line with none.
     static let titlePrefixLimit = titlePrefixCharacters / 2
 
+    /// The most of an event's own text (title, place) a face lays out. The widest line, a large widget's row,
+    /// holds about 70 characters at the smallest text size and a title shows on two lines at most, so 200 are
+    /// never seen whole; a longer text is cut there, with "…", before any view measures it.
+    static let shownCharacters = 200
+    /// The same bound in Unicode scalars.
+    static let shownScalars = shownCharacters * scalarsPerCharacter
+    /// Scalars allowed per character by the two bounds above. Czech letters take at most two (a base and a háček
+    /// or čárka, written decomposed), emoji sequences up to about seven but are rare in titles; four per
+    /// character leaves every ordinary text whole up to the character bound and stops a cluster of thousands.
+    static let scalarsPerCharacter = 4
+
+    /// The start of an event's text, at most `characters` characters and `characters * scalarsPerCharacter`
+    /// Unicode scalars, cut first by scalars (never walking the whole text by characters) and then by
+    /// characters. `next` is the first scalar after it (`nil` when the text ends there); `more` whether anything
+    /// but spaces follows. Every bound on an event's text goes through here.
+    static func head(of text: String, characters: Int) -> (head: String, next: Unicode.Scalar?, more: Bool) {
+        let scalars = text.unicodeScalars
+        let scalarEnd = scalars.index(scalars.startIndex, offsetBy: characters * scalarsPerCharacter,
+                                      limitedBy: scalars.endIndex) ?? scalars.endIndex
+        let rest = scalars[scalarEnd...]
+        let bounded = String(String.UnicodeScalarView(scalars[..<scalarEnd]))
+        if let end = bounded.index(bounded.startIndex, offsetBy: characters, limitedBy: bounded.endIndex),
+           end < bounded.endIndex {
+            let tail = bounded.unicodeScalars[end...]
+            return (String(bounded[..<end]), tail.first, tail.contains { $0 != " " } || rest.contains { $0 != " " })
+        }
+        return (bounded, rest.first, rest.contains { $0 != " " })
+    }
+
     /// A title cut after whole words, longest first, each ending in "…" ("Návrh API pro…", "Návrh…"), for a
     /// line that holds a time and only part of the title: it never stops inside a word. Empty for one word.
-    /// A title is anyone's text (an invitation brings it): only its first `titlePrefixCharacters` are read, and
-    /// at most `titlePrefixLimit` candidates are made, so the work and the views stay small however long it is.
+    /// A title is anyone's text (an invitation brings it): only its `head` of `titlePrefixCharacters` is read,
+    /// and at most `titlePrefixLimit` candidates are made, so the work and the views stay small however long it is.
     static func wordPrefixes(of title: String) -> [String] {
-        let end = title.index(title.startIndex, offsetBy: titlePrefixCharacters, limitedBy: title.endIndex)
-            ?? title.endIndex
-        var words = title[..<end].split(separator: " ", omittingEmptySubsequences: true)
-        // Cut inside a word: that word is not whole, so it is not offered.
-        if end < title.endIndex, !words.isEmpty, title[end] != " ", title[title.index(before: end)] != " " {
-            words.removeLast()
-        }
+        let (head, next, more) = Self.head(of: title, characters: titlePrefixCharacters)
+        var words = head.split(separator: " ", omittingEmptySubsequences: true)
+        // Cut inside a word (or inside a character): that word is not whole, so it is not offered.
+        if let next, next != " ", head.unicodeScalars.last != " ", !words.isEmpty { words.removeLast() }
         // Whether the title goes on past the words read (then even all of them end in "…").
-        let more = end < title.endIndex && title[end...].contains { $0 != " " }
         let longest = min(more ? words.count : words.count - 1, titlePrefixLimit)
         guard longest > 0 else { return [] }
         return (1...longest).reversed().map { words.prefix($0).joined(separator: " ") + "…" }
     }
 
-    /// The most of an event's own text (title, place) a face lays out. The widest line, a large widget's row,
-    /// holds about 70 characters at the smallest text size and a title shows on two lines at most, so 200 are
-    /// never seen whole; a longer text is cut there, with "…", before any view measures it.
-    static let shownCharacters = 200
-
-    /// `text` as a face lays it out: at most `shownCharacters`, then "…".
+    /// `text` as a face lays it out: its `head` of `shownCharacters`, then "…" when that is not all of it.
     static func shown(_ text: String) -> String {
-        guard let end = text.index(text.startIndex, offsetBy: shownCharacters, limitedBy: text.endIndex),
-              end < text.endIndex else { return text }
-        return String(text[..<end]) + "…"
+        let (head, next, _) = Self.head(of: text, characters: shownCharacters)
+        return next == nil ? text : head + "…"
     }
 
     /// An event's title as a face lays it out ("Bez názvu" when it has none).
