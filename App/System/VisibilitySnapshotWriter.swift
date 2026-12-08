@@ -2,8 +2,9 @@ import DaybookCore
 import Foundation
 import OSLog
 
-/// Writes the visibility snapshot into the App Group container when it changed (spec 4.2). The first snapshot
-/// of a launch is always written. A failure is logged and the next change tries again; it never interrupts the
+/// Writes the visibility snapshot into the App Group container when it changed (spec 4.2). Before the first
+/// write of a launch it reads the file an earlier launch left, so the same snapshot is not written again (and the
+/// widgets are not reloaded at every launch). A failure is logged and the next change tries again; it never interrupts the
 /// user. When the categories could not be read reliably the file is deleted instead (`withhold()`), so a reader
 /// finds nothing rather than an old or incomplete rule. Demo mode has no writer (`DaybookApp`), so it never
 /// writes or deletes the user's snapshot.
@@ -13,6 +14,8 @@ final class VisibilitySnapshotWriter {
 
     let file: VisibilitySnapshotFile
     private var lastWritten: VisibilitySnapshot?
+    /// Whether `lastWritten` already stands for the file: false until the first `publish` or `withhold`.
+    private var knowsFile = false
 
     init(file: VisibilitySnapshotFile) {
         self.file = file
@@ -42,6 +45,11 @@ final class VisibilitySnapshotWriter {
     /// Writes `snapshot` unless it is the one last written. Returns whether it wrote (M7 reloads the widgets then).
     @discardableResult
     func publish(_ snapshot: VisibilitySnapshot) -> Bool {
+        if !knowsFile {
+            // The file an earlier launch wrote counts as written; an unreadable or old one does not.
+            lastWritten = file.read().snapshot
+            knowsFile = true
+        }
         guard snapshot != lastWritten else { return false }
         do {
             try file.write(snapshot)
@@ -59,6 +67,7 @@ final class VisibilitySnapshotWriter {
     @discardableResult
     func withhold() -> Bool {
         lastWritten = nil
+        knowsFile = true
         guard FileManager.default.fileExists(atPath: file.url.path) else { return false }
         do {
             try FileManager.default.removeItem(at: file.url)

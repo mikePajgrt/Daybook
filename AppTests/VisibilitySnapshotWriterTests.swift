@@ -26,6 +26,34 @@ import Testing
         #expect(writer.file.read() == .valid(snapshot()))
     }
 
+    /// A launch whose snapshot is the one an earlier launch left: nothing is written, nothing reported as changed
+    /// (so the widgets are not reloaded at every launch).
+    @Test func theSnapshotAnEarlierLaunchLeftIsNotWrittenAgain() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try VisibilitySnapshotFile(directory: folder).write(snapshot())
+        let writer = VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder))
+        let path = writer.file.url.path
+        let modified = try FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date
+        #expect(!writer.apply(.reliable) { snapshot() })
+        #expect(!writer.publish(snapshot()))
+        #expect(try FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date == modified)
+        // A change is still written.
+        #expect(writer.publish(snapshot(theme: .slate)))
+        #expect(writer.file.read().snapshot?.theme == .slate)
+    }
+
+    @Test func aDifferentOrUnreadableFileFromAnEarlierLaunchIsReplaced() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try VisibilitySnapshotFile(directory: folder).write(snapshot(theme: .kiss))
+        #expect(VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder)).publish(snapshot()))
+        #expect(VisibilitySnapshotFile(directory: folder).read() == .valid(snapshot()))
+        try Data("not a snapshot".utf8).write(to: VisibilitySnapshotFile(directory: folder).url)
+        #expect(VisibilitySnapshotWriter(file: VisibilitySnapshotFile(directory: folder)).publish(snapshot()))
+        #expect(VisibilitySnapshotFile(directory: folder).read() == .valid(snapshot()))
+    }
+
     @Test func skipsAnUnchangedSnapshotAndWritesAChangedOne() throws {
         let folder = try folder()
         defer { try? FileManager.default.removeItem(at: folder) }
