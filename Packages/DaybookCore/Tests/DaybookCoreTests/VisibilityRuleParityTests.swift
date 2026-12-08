@@ -75,6 +75,26 @@ fileprivate typealias Category = DaybookCore.Category
             && (!inputs.categoryFilter.isFiltering || inputs.categoryFilter.isVisible(categoryID: category?.id))
     }
 
+    /// `SearchModel`'s candidates before M6.
+    static func referenceSearch(_ events: [EventInfo], _ inputs: Inputs, includesHidden: Bool) -> [EventInfo] {
+        let shown = events.shown(hidingCanceled: inputs.hidesCanceled)
+        return includesHidden ? shown
+            : inputs.calendars.visibleEvents(shown, categories: inputs.categoryFilter, assignments: assignments,
+                                             order: inputs.categories.map(\.id))
+    }
+
+    @Test func searchMatches() {
+        for inputs in Self.combinations where !inputs.revealed {
+            for includesHidden in [false, true] {
+                let expected = Self.referenceSearch(Self.events, inputs, includesHidden: includesHidden).map(\.key)
+                let actual = Self.rule(inputs).searchCandidates(Self.events, includingSwitchedOff: includesHidden).map(\.key)
+                #expect(actual == expected)
+            }
+            #expect(Self.rule(inputs).switchesHideSomething
+                    == (!inputs.calendars.hiddenIDs.isEmpty || inputs.categoryFilter.isFiltering))
+        }
+    }
+
     @Test func theDemoDataExercisesEveryInput() {
         #expect(Self.events.contains { $0.key.externalID == DemoData.canceledEventID })
         #expect(Self.events.contains { $0.calendarID == "demo-work" })

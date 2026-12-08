@@ -115,4 +115,20 @@ fileprivate typealias Category = DaybookCore.Category
             #expect(rule.visibleEvents(events).map(\.key) == events.filter { rule.isVisible($0) }.map(\.key))
         }
     }
+
+    @Test func searchIgnoresMarkedCategoriesAndCanIncludeSwitchedOffOnes() {
+        let switchedOff = rule(calendars: VisibilityFilter(hiddenIDs: ["work"]),
+                               filter: CategoryFilter(hiddenIDs: [meetings.id]), hidesCanceled: true)
+        let within = switchedOff.searchCandidates(events, includingSwitchedOff: false).map(\.key.externalID)
+        #expect(within == ["swim", "run", "orphan", "free"])
+        let all = switchedOff.searchCandidates(events, includingSwitchedOff: true).map(\.key.externalID)
+        #expect(all == ["standup", "swim", "run", "orphan", "free", "work"])
+    }
+
+    @Test func switchesHideSomethingOnlyForCalendarsAndTheCategoryFilter() {
+        #expect(!rule().switchesHideSomething)
+        #expect(!rule(hidesCanceled: true).switchesHideSomething)
+        #expect(rule(calendars: VisibilityFilter(hiddenIDs: ["work"])).switchesHideSomething)
+        #expect(rule(filter: CategoryFilter(showsUncategorized: false)).switchesHideSomething)
+    }
 }

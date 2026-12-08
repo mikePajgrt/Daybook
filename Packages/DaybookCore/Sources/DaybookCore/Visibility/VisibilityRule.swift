@@ -69,6 +69,23 @@ public struct VisibilityRule: Equatable, Sendable {
         events.filter { isVisible($0, revealingHiddenCategories: revealing) }
     }
 
+    // MARK: Search
+
+    /// Search's deliberate deviation (spec 3.1), from the same parts: called-off meetings stay hidden when
+    /// the user hides them, whatever "Hledat i ve vypnutých" says; the categories marked hidden do not apply;
+    /// `includingSwitchedOff` ("Hledat i ve vypnutých") drops the calendar and category switches.
+    public func searchCandidates(_ events: [EventInfo], includingSwitchedOff: Bool) -> [EventInfo] {
+        events.filter { event in
+            guard passesCanceled(event) else { return false }
+            if includingSwitchedOff { return true }
+            return calendars.isVisible(event.calendarID)
+                && (!categoryFilter.isFiltering || passesSwitches(category: categoryID(for: event)))
+        }
+    }
+
+    /// Whether the calendar or category switches hide anything, so "Hledat i ve vypnutých" matters.
+    public var switchesHideSomething: Bool { !calendars.hiddenIDs.isEmpty || categoryFilter.isFiltering }
+
     // MARK: Parts
 
     /// Not a called-off meeting the user hides.
