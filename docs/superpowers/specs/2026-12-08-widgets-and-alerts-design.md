@@ -58,6 +58,8 @@ Dočasné odkrytí skrytých kategorií (`AppModel.revealsHiddenCategories`) pla
 
 Nová skupina `group.app.trim.daybook` v entitlements aplikace pro iOS i macOS. Na Macu se plán M6 nejdřív přesvědčí, že sandboxovaná aplikace kontejner skupiny s tímto identifikátorem opravdu otevře (extension se ověří v M7, kdy vznikne); kdyby ne, použije se tam tvar s prefixem týmu `XZR6HSC88P.app.trim.daybook`.
 
+Po ověření: iOS používá `group.app.trim.daybook`, Mac `XZR6HSC88P.app.trim.daybook`. Sandboxovaná aplikace na Macu kontejner s identifikátorem `group.app.trim.daybook` otevřela, ale macOS profil týmu tuto skupinu neautorizuje, takže Mac zůstává u tvaru s prefixem týmu.
+
 ### 4.2 Snímek pravidla
 
 Aplikace zapisuje `VisibilityRule` jako JSON do souboru `visibility.json` v kontejneru skupiny. Soubor obsahuje číslo verze formátu a zapisuje se atomicky.
@@ -82,6 +84,15 @@ Zavržené varianty:
 ### 4.3 Když snímek chybí
 
 Čtení vrací buď platné pravidlo, nebo „neznámo“. Neznámo nastane, když soubor chybí, nejde přečíst nebo má neznámou verzi. V tom případě widget neukáže žádnou událost a vyzve k otevření Daybooku. Nikdy se nepoužije prázdné pravidlo, které by ukázalo všechno.
+
+Aplikace snímek nezapíše a existující soubor smaže, když nemá jistotu, že přečetla všechny kategorie a přiřazení:
+
+- kategorie jsou jen v nouzovém úložišti v paměti, protože se neotevřel žádný soubor,
+- běží náhradní lokální store místo synchronizovaného, který se neotevřel,
+- čtení kategorií nebo přiřazení selhalo,
+- synchronizovaný store s přihlášeným iCloudem ještě na tomto zařízení nedokončil první úspěšný import z iCloudu (nové zařízení, nová instalace, jiný účet, nový soubor storu, i první spuštění po aktualizaci). Dokončený import si aplikace pamatuje pro konkrétní soubor storu; změna účtu nebo odhlášení iCloudu ho zapomene. Import, který skončí chybou, stav nemění.
+
+Jakmile čtení zase spolehlivé je, aplikace snímek zapíše. Synchronizovaný store bez přihlášeného iCloudu a zvolený lokální store nic neimportují, takže se na ně podmínka importu nevztahuje.
 
 ### 4.4 Demo režim
 
