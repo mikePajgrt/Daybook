@@ -37,8 +37,7 @@ final class SearchModel {
     private(set) var resultQuery = ""
     /// Whether switched-off calendars or categories hide anything right now, so the toggle matters.
     var filterHidesSomething: Bool {
-        guard let app else { return false }
-        return !app.filter.hiddenIDs.isEmpty || app.categoryModel.filter.isFiltering
+        app?.visibilityRule.switchesHideSomething ?? false
     }
 
     /// Every event of every calendar in the search range, read once per session.
@@ -83,11 +82,9 @@ final class SearchModel {
             guard !Task.isCancelled, let self else { return }
             let events = await self.loadCorpus()
             guard !Task.isCancelled, let app = self.app else { return }
-            // Hidden called-off meetings stay hidden even with "Hledat i ve vypnutých": a preference, not a switch.
-            let shown = events.shown(hidingCanceled: app.hidesCanceled)
-            let candidates = self.includesHidden ? shown
-                : app.filter.visibleEvents(shown, categories: app.categoryModel.filter,
-                                           assignments: app.categoryModel.assignments, order: app.categoryModel.order)
+            // The same rule as the calendar, with search's deviation: called-off meetings stay hidden when the
+            // user hides them, even with "Hledat i ve vypnutých"; categories marked hidden do not apply.
+            let candidates = app.visibilityRule.searchCandidates(events, includingSwitchedOff: self.includesHidden)
             let known = Set(app.calendars.map(\.id))
             let today = app.today
             let calendar = app.calendar

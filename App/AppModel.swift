@@ -264,16 +264,18 @@ final class AppModel {
         guard access == .granted, let cached else { return [] }
         let inside = cached.events.filter {
             ($0.start < interval.end && $0.end > interval.start) || ($0.start == $0.end && interval.contains($0.start))
-        }.shown(hidingCanceled: hidesCanceled)
-        // Categories filter before any layout, so rows close up and grids re-lay-out. Hidden categories
-        // conceal here, in the calendar views; search filters without them.
-        return filter.visibleEvents(inside, categories: categoryModel.filter, hidden: hiddenCategories,
-                                    assignments: categoryModel.assignments, order: categoryModel.order)
+        }
+        // Every filter applies before any layout, so rows close up and grids re-lay-out. Hidden categories
+        // conceal here unless the bar's eye reveals them; search builds its own candidates from the same rule.
+        return visibilityRule.visibleEvents(inside, revealingHiddenCategories: revealsHiddenCategories)
     }
 
-    /// The categories marked hidden, and whether the bar's eye reveals them.
-    var hiddenCategories: HiddenCategories {
-        HiddenCategories(categoryModel.categories, isRevealed: revealsHiddenCategories)
+    /// Which events show, as everything outside this launch sees it: the calendar and category switches,
+    /// the categories marked hidden, the called-off switch. Never the bar's eye: the calendar views pass
+    /// `revealsHiddenCategories` to each call instead (spec 3.2).
+    var visibilityRule: VisibilityRule {
+        VisibilityRule(calendars: filter, categoryFilter: categoryModel.filter, categories: categoryModel.categories,
+                       assignments: categoryModel.assignments, hidesCanceled: hidesCanceled)
     }
 
     /// The bar's eye: shows or conceals the events of hidden categories, with the filter's motion.
@@ -285,11 +287,7 @@ final class AppModel {
     /// Whether `event` passes the calendar and category filters, is not a hidden called-off meeting, and
     /// no hidden category conceals it.
     func isVisible(_ event: EventInfo) -> Bool {
-        !(hidesCanceled && event.isCanceled)
-            && !hiddenCategories.conceals(categoryID: categoryModel.category(for: event.key)?.id)
-            && filter.isVisible(event.calendarID)
-            && (!categoryModel.filter.isFiltering
-                || categoryModel.filter.isVisible(categoryID: categoryModel.category(for: event.key)?.id))
+        visibilityRule.isVisible(event, revealingHiddenCategories: revealsHiddenCategories)
     }
 
     /// Only values that changed are assigned, so a layout that finds nothing new redraws nothing.
