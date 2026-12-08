@@ -138,9 +138,9 @@ Stejné tři widgety na iOS, iPadOS i macOS:
 | Agenda | střední | dnešní události s časem, které ještě neskončily, a celodenní |
 | Agenda | velký | dnešek a další dny, dokud je místo; každý den s nadpisem |
 
-Příští událost se určuje stejně jako v 5.2. Den bez viditelných událostí ukáže „Nic v plánu“; velká agenda prázdné dny vynechá.
+Příští událost se určuje stejně jako v 5.2. Widgety ukazují jen události, které ještě neskončily; proběhlé události dne v nich nejsou. Den bez viditelných událostí ukáže „Nic v plánu“; velká agenda prázdné dny vynechá.
 
-Kreslí se jazykem aplikace: linka v barvě kalendáře, barva a šrafování kategorie, ztlumené proběhlé události, zvolené barevné téma, světlý i tmavý režim. Kód barev a tématu se s aplikací sdílí. V tónovaném a průhledném režimu plochy, kde systém barvy odebírá, se widget spolehne na tvar a inkoust, ne na odstín.
+Kreslí se jazykem aplikace: linka v barvě kalendáře, barva a šrafování kategorie, zvolené barevné téma, světlý i tmavý režim. Kód barev a tématu se s aplikací sdílí. V tónovaném a průhledném režimu plochy, kde systém barvy odebírá, se widget spolehne na tvar a inkoust, ne na odstín.
 
 Pravidlo „nic není skryté“ widget dodržet nemůže, protože má pevnou velikost. Když se události nevejdou, poslední řádek řekne, kolik jich ještě je.
 
@@ -211,7 +211,7 @@ Unit testy v `DaybookCoreTests`:
 - časová osa widgetu: pořadí pravidel pro příští událost, přechod přes půlnoc, den bez událostí, skrytá událost se neobjeví, počet událostí, které se nevešly,
 - plánovač upozornění: skryté a zrušené události vypadnou, proběhlé časy vypadnou, limit, stálost identifikátorů, více upozornění u jedné události.
 
-Na zařízení nebo v simulátoru se ověří: přidání widgetů na zamykací obrazovku, na plochu a na Macu, čtení kontejneru skupiny na Macu, všechna čtyři témata ve světlém i tmavém režimu, tónovaný režim plochy, výzva při chybějícím snímku, zmizení události po vypnutí kalendáře a po skrytí kategorie, doručení upozornění a jeho zrušení po skrytí události.
+Na zařízení nebo v simulátoru se ověří: přidání widgetů na zamykací obrazovku, na plochu a na Macu, čtení kontejneru skupiny na Macu, všechna barevná témata ve světlém i tmavém režimu, tónovaný režim plochy, výzva při chybějícím snímku, zmizení události po vypnutí kalendáře a po skrytí kategorie, doručení upozornění a jeho zrušení po skrytí události.
 
 ## 8. Pořadí a závislosti
 
