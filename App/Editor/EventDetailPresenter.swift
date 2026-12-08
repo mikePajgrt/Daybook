@@ -7,8 +7,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Makes the view open `event`'s detail when clicked or tapped:
-    /// a popover on Mac and iPad, a sheet on iPhone.
+    /// Makes the view open `event`'s detail: a popover on Mac and iPad, a sheet on iPhone.
+    /// Touch: a tap opens it. Mac: a click marks the event (`AppModel.select`) at once, a double click opens it.
     func opensEventDetail(_ event: EventInfo) -> some View {
         modifier(EventDetailPresenter(event: event))
     }
@@ -33,8 +33,9 @@ struct EventDetailPresenter: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contentShape(Rectangle())
-            .onTapGesture { shows = true }
+            .modifier(OpenGesture(event: event, shows: $shows))
             .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(model.selectedEvent == event.key ? .isSelected : [])
             .accessibilityAction(named: Text("Otevřít podrobnosti")) { shows = true }
             // Mac and iPad: categories straight from the event, without opening it.
             .contextMenu {
@@ -54,7 +55,7 @@ struct EventDetailPresenter: ViewModifier {
                 guard let request = model.detailRequest, request.key == event.key else { return }
                 model.detailRequest = nil
                 // Let the view switch settle first: a popover cannot attach to a view still moving in.
-                try? await Task.sleep(for: .milliseconds(700))
+                if request.waitsForViewSwitch { try? await Task.sleep(for: .milliseconds(700)) }
                 asksDelete = request.asksDelete
                 shows = true
             }
@@ -78,5 +79,30 @@ struct EventDetailPresenter: ViewModifier {
             try? await Task.sleep(for: .milliseconds(450))
             model.beginEditing(event, inDaySheet: inDaySheet)
         }
+    }
+}
+
+/// How a pointer or a finger opens the event. Touch (iPhone, iPad, and the iPad app on a Mac): a tap opens it,
+/// as before. Mac: the first click marks the event straight away, the second of a double click opens it;
+/// VoiceOver's activation still opens it in one step.
+private struct OpenGesture: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let event: EventInfo
+    @Binding var shows: Bool
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+            .pointerClicks { count, _ in
+                model.select(event.key)
+                if count == 2 { shows = true }
+            }
+            .accessibilityAction {
+                model.select(event.key)
+                shows = true
+            }
+        #else
+        content.onTapGesture { shows = true }
+        #endif
     }
 }

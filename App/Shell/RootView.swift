@@ -22,6 +22,8 @@ struct RootView: View {
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @FocusState private var searchFocused: Bool
     #if os(macOS)
+    /// The calendar has keyboard focus: Return opens the marked event, Esc clears the mark.
+    @FocusState private var calendarFocused: Bool
     @Environment(\.openSettings) private var openSettings
     #endif
 
@@ -344,6 +346,9 @@ struct RootView: View {
             }
         }
         .animation(.default, value: model.mode)
+        #if os(macOS)
+        .modifier(SelectionKeys(focused: $calendarFocused))
+        #endif
     }
 
     /// The wide bar's filter: the filter symbol with a badge counting the hidden calendars and categories,
@@ -615,3 +620,31 @@ private struct SearchFocus: ViewModifier {
             }
     }
 }
+
+#if os(macOS)
+/// Mac: the keys of the marked event. The calendar takes keyboard focus when an event is marked, so
+/// Return opens the event's detail where it is drawn and Esc clears the mark; a click that no event,
+/// day or slot takes (the hour axis, a header's spare room) clears it too. Not a menu shortcut: Return
+/// and Esc belong to the search field and to sheets whenever those have focus.
+private struct SelectionKeys: ViewModifier {
+    @Environment(AppModel.self) private var model
+    var focused: FocusState<Bool>.Binding
+
+    func body(content: Content) -> some View {
+        content
+            .onTapGesture { model.select(nil) }
+            .focusable()
+            .focusEffectDisabled()
+            .focused(focused)
+            .onChange(of: model.selectedEvent) { _, key in
+                if key != nil { focused.wrappedValue = true }
+            }
+            .onKeyPress(.escape) {
+                guard model.selectedEvent != nil else { return .ignored }
+                model.select(nil)
+                return .handled
+            }
+            .onKeyPress(.return) { model.openSelection() ? .handled : .ignored }
+    }
+}
+#endif

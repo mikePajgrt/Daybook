@@ -64,6 +64,9 @@ struct EventBlockView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background { probes }
+        // Marked by a click (Mac): an ink ring along the block's edge, over the fill (ink holds on every
+        // fill, passed and hatched ones too) and under the station, so the dot stays whole.
+        .background { if model.selectedEvent == placement.event.key { SelectionRing() } }
         .background { fill(passed: passed, hatch: hatch) }
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .accessibilityElement(children: .ignore)

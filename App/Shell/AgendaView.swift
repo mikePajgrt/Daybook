@@ -85,6 +85,10 @@ struct AgendaView: View {
                             }
                         }
                     }
+                    // Marked by a click (Mac): the ring sits 4 pt outside the row's text, in the rows' 8 pt spacing.
+                    .padding(4)
+                    .selectionRing(model.selectedEvent == event.key)
+                    .padding(-4)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(EventText.spoken(event, calendar: model.calendar,
                                                          calendarTitle: model.calendarInfo(event.calendarID)?.title,
@@ -97,6 +101,12 @@ struct AgendaView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(model.calendar.isDateInWeekend(day) ? AnyShapeStyle(Theme.weekend) : AnyShapeStyle(Color.clear))
+        // Mac: a click on the day clears the marked event; a double click on the day (its number or empty
+        // space) creates an event that day, as in the month. Events take their own clicks first.
+        .pointerClicks { count, _ in
+            model.select(nil)
+            if count == 2 { model.beginNewEvent(onDay: day) }
+        }
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.rule).frame(height: 1) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(DayText.spoken(day, isToday: isToday, count: events.count))

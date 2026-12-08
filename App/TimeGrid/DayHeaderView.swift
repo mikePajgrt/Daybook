@@ -7,10 +7,32 @@ struct DayHeaderView: View {
     let calendar: Calendar
     /// Opens the day's own view. `nil` in the day view itself.
     let onOpen: (() -> Void)?
+    /// Mac: a double click on the header creates an event that day. Touch leaves it out.
+    var onCreate: (() -> Void)? = nil
 
     @ScaledMetric(relativeTo: .callout) private var circle: CGFloat = 26
 
     var body: some View {
+        #if os(macOS)
+        if let onCreate {
+            // A click opens the day (week view) after the double-click interval, so a double click can
+            // create an event instead; in the day view only the double click acts.
+            label
+                .onTapGesture(count: 2) { onCreate() }
+                .onTapGesture { onOpen?() }
+                .accessibilityAddTraits(onOpen == nil ? [] : .isButton)
+                .accessibilityHint(onOpen == nil ? Text(verbatim: "") : Text("Otevře den"))
+                .accessibilityAction { onOpen?() }
+                .accessibilityAction(named: Text("Nová událost v tento den")) { onCreate() }
+        } else {
+            touchBody
+        }
+        #else
+        touchBody
+        #endif
+    }
+
+    @ViewBuilder private var touchBody: some View {
         if let onOpen {
             Button(action: onOpen) { label }
                 .buttonStyle(.plain)

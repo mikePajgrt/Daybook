@@ -16,8 +16,13 @@ struct DayColumnView: View {
     /// Condensed type for the whole grid when its columns are narrow.
     let condensed: Bool
     let calendarTitle: (String) -> String?
-    /// Called with the wall-clock minute of a double click on empty space (Mac, iPad). `nil` disables it.
-    var onCreate: ((Double) -> Void)? = nil
+    /// Called with the slot start under a double click on empty space (Mac, iPad). `nil` disables it.
+    var onCreate: ((Date) -> Void)? = nil
+    /// The column's day, for the slot under a click.
+    let day: Date
+    let calendar: Calendar
+
+    @Environment(AppModel.self) private var model
 
     private static let gap: CGFloat = 2
 
@@ -29,9 +34,18 @@ struct DayColumnView: View {
                 // Under the blocks, so a double click on an event does not also create one.
                 Color.clear
                     .contentShape(Rectangle())
+                    #if os(macOS)
+                    // Mac: a click clears the marked event at once; the second of a double click creates
+                    // an event in the half hour under the pointer.
+                    .pointerClicks { count, location in
+                        model.select(nil)
+                        if count == 2 { onCreate(slot(at: location.y)) }
+                    }
+                    #else
                     .gesture(SpatialTapGesture(count: 2).onEnded { value in
-                        onCreate(Double(value.location.y - metrics.inset) * 60 / Double(metrics.hourHeight))
+                        onCreate(slot(at: value.location.y))
                     })
+                    #endif
                     .accessibilityHidden(true)
             }
             ForEach(placements) { placement in
@@ -50,6 +64,11 @@ struct DayColumnView: View {
             if !isLast { Rectangle().fill(Theme.rule).frame(width: 1) }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private func slot(at y: CGFloat) -> Date {
+        TimeGridLayout.slotStart(day: day, y: Double(y), inset: Double(metrics.inset),
+                                 hourHeight: Double(metrics.hourHeight), calendar: calendar)
     }
 
     private func block(_ placement: TimedPlacement) -> some View {

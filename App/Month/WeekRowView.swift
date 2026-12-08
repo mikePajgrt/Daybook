@@ -110,6 +110,27 @@ struct WeekRowView: View {
     }
 
     @ViewBuilder private func dayNumber(_ day: DayLayout, inMonth: Bool) -> some View {
+        #if os(macOS)
+        if let onOpenDay {
+            // Mac: a click opens the day view, a double click creates an event that day. The click waits
+            // out the double-click interval (SwiftUI's single and double tap on one view), so the second
+            // click still finds the number; the event row's click, which only marks, does not wait.
+            numberLabel(day, inMonth: inMonth)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { onCreateEvent?(day.date) }
+                .onTapGesture { onOpenDay(day.date) }
+                .pointerStyle(.link)
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(DayText.spoken(day.date, isToday: day.date == today, count: nil))
+                .accessibilityHint(Text("Otevře den"))
+                .accessibilityAction { onOpenDay(day.date) }
+                .accessibilityAction(named: Text("Nová událost v tento den")) { onCreateEvent?(day.date) }
+        } else {
+            numberLabel(day, inMonth: inMonth)
+                .accessibilityHidden(true)
+        }
+        #else
         if let onOpenDay {
             Button { onOpenDay(day.date) } label: {
                 numberLabel(day, inMonth: inMonth)
@@ -119,13 +140,11 @@ struct WeekRowView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(DayText.spoken(day.date, isToday: day.date == today, count: nil))
                 .accessibilityHint(Text("Otevře den"))
-                #if os(macOS)
-                .pointerStyle(.link)
-                #endif
         } else {
             numberLabel(day, inMonth: inMonth)
                 .accessibilityHidden(true)
         }
+        #endif
     }
 
     #if os(iOS)
@@ -186,7 +205,8 @@ struct WeekRowView: View {
 /// Taps on a day cell: one tap selects the day (iPhone), a double click on empty space creates
 /// an event there (Mac, iPad), and a right-click's context menu offers a timed or an all-day event
 /// that day (Mac, and the iPad app on a Mac). On a touch screen a long press belongs to `DayCellHold`,
-/// which opens the editor straight away, so the menu is left out there.
+/// which opens the editor straight away, so the menu is left out there. On the Mac a single click on
+/// empty space also clears the marked event, at once, and the second click of a double click creates.
 /// Events inside the cell take their own clicks and context menus first.
 private struct DayCellTaps: ViewModifier {
     let day: Date
@@ -194,12 +214,21 @@ private struct DayCellTaps: ViewModifier {
     let onCreate: ((Date) -> Void)?
     let onCreateAllDay: ((Date) -> Void)?
 
+    @Environment(AppModel.self) private var model
+
     func body(content: Content) -> some View {
         if let onSelect {
             content.contentShape(Rectangle()).onTapGesture { onSelect(day) }
         } else if let onCreate {
             content.contentShape(Rectangle())
+                #if os(macOS)
+                .pointerClicks { count, _ in
+                    model.select(nil)
+                    if count == 2 { onCreate(day) }
+                }
+                #else
                 .onTapGesture(count: 2) { onCreate(day) }
+                #endif
                 .modifier(PointerOnlyMenu {
                     Button("Nová událost", systemImage: "plus") { onCreate(day) }
                     if let onCreateAllDay {
@@ -310,6 +339,10 @@ struct SpanView: View {
         }
         .padding(.leading, span.continuesBefore ? 0 : inset)
         .padding(.trailing, span.continuesAfter ? 0 : inset)
+        // Marked by a click (Mac): an ink ring round the line and its title, left open where the line
+        // runs on into the next week, so ring and line never cross.
+        .selectionRing(model.selectedEvent == span.event.key, inset: compact ? 1 : 3,
+                       openLeading: span.continuesBefore, openTrailing: span.continuesAfter)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EventText.spoken(span.event, calendar: model.calendar,
                                              calendarTitle: model.calendarInfo(span.event.calendarID)?.title,

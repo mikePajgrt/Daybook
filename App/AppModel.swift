@@ -31,6 +31,9 @@ struct DetailRequest: Equatable {
     let id = UUID()
     let key: EventKey
     var asksDelete = false
+    /// Waits for a view switch to settle before the popover attaches. A request for an event already
+    /// on screen (Return on the marked event) opens at once.
+    var waitsForViewSwitch = true
 }
 
 /// An event whose detail opens as a sheet over everything: a search result the filter hides.
@@ -114,6 +117,9 @@ final class AppModel {
     var calendarEditor: CalendarEditorModel?
     /// The detail a view should open by itself (a chosen search result, a debug staging).
     var detailRequest: DetailRequest?
+    /// The one event marked by a click (Mac). Views draw the mark; only `layout()` and `select(_:)` change it,
+    /// and `layout()` drops it once the event is no longer among the events on screen.
+    private(set) var selectedEvent: EventKey?
     /// A detail shown as a sheet from the root, for an event no view on screen shows.
     var detachedDetail: DetachedDetail?
     /// An alert about a refused action or a failed write outside an editor.
@@ -292,8 +298,10 @@ final class AppModel {
             let weeksOfWindow = MonthLayout.weeks(fromMonth: monthWindow.first, throughMonth: monthWindow.last,
                                                   calendar: calendar)
             let interval = MonthLayout.interval(of: monthWindow, calendar: calendar)
+            let events = visibleEvents(in: interval)
             update(\.weeks, to: MonthLayout.layout(weeks: weeksOfWindow, month: windowCenter,
-                                                   events: visibleEvents(in: interval), calendar: calendar))
+                                                   events: events, calendar: calendar))
+            keepSelection(among: events)
             update(\.gridDays, to: [])
             update(\.allDaySegments, to: [])
             update(\.placements, to: [])
@@ -308,7 +316,30 @@ final class AppModel {
                 TimeGridLayout.layout(day: $0, events: events, calendar: calendar,
                                       minimumDuration: Self.minimumBlockDuration)
             })
+            keepSelection(among: events)
         }
+    }
+
+    /// The marked event leaves with its event: deleted, filtered out, or no longer in the period on screen.
+    private func keepSelection(among events: [EventInfo]) {
+        update(\.selectedEvent, to: EventSelection.kept(selectedEvent, among: events))
+    }
+
+    // MARK: - Selection
+
+    /// Marks `key` (a click on an event), or clears the mark (`nil`: a click on empty space, Esc).
+    /// Mac only: a touch screen keeps the tap that opens an event, so nothing is marked there.
+    func select(_ key: EventKey?) {
+        #if os(macOS)
+        update(\.selectedEvent, to: key)
+        #endif
+    }
+
+    /// Return on the marked event: its detail opens where it is drawn.
+    func openSelection() -> Bool {
+        guard let selectedEvent else { return false }
+        detailRequest = DetailRequest(key: selectedEvent, waitsForViewSwitch: false)
+        return true
     }
 
     private func update<Value: Equatable>(_ path: ReferenceWritableKeyPath<AppModel, Value>, to value: Value) {
@@ -492,6 +523,8 @@ final class AppModel {
     func open(_ event: EventInfo) {
         show(day: event.start)
         if isVisible(event) {
+            // Mac: marked too, so it is still findable in the day once its detail closes.
+            select(event.key)
             detailRequest = DetailRequest(key: event.key)
         } else {
             detachedDetail = DetachedDetail(event: event)

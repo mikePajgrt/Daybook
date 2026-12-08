@@ -290,7 +290,7 @@ One time format per locale, from `TimeText`: the locale's hours and minutes ("8:
 
 **Insets.** Cell content 6 pt (3 pt narrow); event rows 8 pt (4 pt narrow); panels 12 pt; popover content 16 pt (popover 360 pt wide, up to 560 tall); sheet content 20 pt; first-run screen 32 pt around a 440 pt measure.
 
-**Targets.** 44 pt on touch: swatches, symbol cells, navigator days, day headers, row menu buttons, the day number's hit area on iPad. iPhone: a tap anywhere in a month day opens its sheet. Mac and iPad: events open their own detail popover, the day number opens the day view, a double click on empty space creates an event.
+**Targets.** 44 pt on touch: swatches, symbol cells, navigator days, day headers, row menu buttons, the day number's hit area on iPad. iPhone: a tap anywhere in a month day opens its sheet. iPad: a tap on an event opens its detail popover, the day number opens the day view, a double tap on empty space creates an event. Mac: a click marks an event at once (one marked event in the app) and a double click opens its detail popover; Return opens the marked event, Esc or a click on empty space clears the mark; a click on the day number (month, week header) opens the day view after the double-click interval, and a double click on it or on a day's empty space creates an event that day (in the time grid at the half hour under the pointer).
 
 ### Named Rules
 **The Nothing Hidden Rule.** A day shows every event of its enabled calendars and categories. Rows grow, strips grow, views scroll; no cell ends in "+3 more", a dot or a count. When a filter hides something, the shell says so.
@@ -317,6 +317,7 @@ The geometry is a diagram's: straight segments, true circles, small radii only w
 - **The interchange** is a filled ink circle around today's number (22 pt month, 26 pt grid header, 32 pt navigator, 34 pt agenda) and, at 11 pt with a 2 pt ground ring, at the head of the now line.
 - **Today's cell** in the month is outlined in ink: a square-cut 1.5 pt line (2 pt under Increased Contrast) inside the cell's edges, drawn above the rules and the span lines, with the interchange circle 3 pt inside its top-leading corner. No tint, no hue.
 - **Selection** is an ink ring (1.5 pt in the navigator, 2 pt round a chosen swatch), or, in the symbol grid, an ink-filled 8 pt rounded cell with the symbol reversed out.
+- **A marked event** (Mac) is an ink ring with 4 pt corners, 1.5 pt (2 pt under Increased Contrast): round a month row or span line 3 pt in from the cell's rules (1 pt narrow), open where a span runs on into the next week; along a block's edge over its fill and under its station; 4 pt outside an agenda row. Ink only, never a hue or a fill, so it holds on passed and hatched events; VoiceOver reads it as selected.
 - **Blocks** are rectangles with 4 pt corners.
 - **The interchange mark** sits on a midnight tile with the platform's continuous icon corner (17 pt at 76 pt) and a rule-coloured hairline.
 - Grouped sections, sheets, buttons and bar controls keep the platform's own shapes (capsule buttons, inset rounded list sections).

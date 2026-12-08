@@ -106,6 +106,14 @@ public enum TimeGridLayout {
         return calendar.date(bySettingHour: clamped / 60, minute: clamped % 60, second: 0, of: midnight) ?? midnight
     }
 
+    /// The start of the slot under a click at `y` points from the top of a day column whose midnight
+    /// rule sits `inset` points down and whose hours are `hourHeight` tall: the half hour the click is in.
+    public static func slotStart(day: Date, y: Double, inset: Double, hourHeight: Double, calendar: Calendar,
+                                 step: Int = 30) -> Date {
+        let minute = hourHeight > 0 ? (y - inset) * 60 / hourHeight : 0
+        return slotStart(day: day, minute: minute, calendar: calendar, step: step)
+    }
+
     /// Wall-clock minutes of `date` within the day, so a clock change does not shift the hour rules.
     static func minutes(of date: Date, dayStart: Date, dayEnd: Date, calendar: Calendar) -> Int {
         if date >= dayEnd { return 24 * 60 }

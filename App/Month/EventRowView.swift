@@ -53,6 +53,8 @@ struct EventRowView: View {
         .font(font)
         .fontWidth(compact ? .condensed : .standard)
         .padding(.leading, compact ? 4 : 8)
+        // Marked by a click (Mac): an ink ring round the row, clear of the cell's rules.
+        .selectionRing(model.selectedEvent == event.key, inset: compact ? 1 : 3)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EventText.spoken(event, calendar: model.calendar,
                                              calendarTitle: model.calendarInfo(event.calendarID)?.title,

@@ -109,7 +109,9 @@ struct TimeGridView: View {
         HStack(spacing: 0) {
             ForEach(days, id: \.self) { day in
                 DayHeaderView(day: day, isToday: day == model.today, calendar: model.calendar,
-                              onOpen: headersOpenDay ? { model.show(day: day) } : nil)
+                              onOpen: headersOpenDay ? { model.show(day: day) } : nil,
+                              // Mac: a double click on the day's number creates an event that day.
+                              onCreate: { model.beginNewEvent(onDay: day) })
                     .frame(width: column)
             }
         }
@@ -127,10 +129,8 @@ struct TimeGridView: View {
                               color: rgba(for:),
                               condensed: column < Self.condensedBelow,
                               calendarTitle: { model.calendarInfo($0)?.title },
-                              onCreate: sizeClass == .compact ? nil : { minute in
-                                  model.beginNewEvent(at: TimeGridLayout.slotStart(day: day, minute: minute,
-                                                                                   calendar: model.calendar))
-                              })
+                              onCreate: sizeClass == .compact ? nil : { model.beginNewEvent(at: $0) },
+                              day: day, calendar: model.calendar)
                     .id(day)
                     .accessibilityLabel(DayText.spoken(day, isToday: day == model.today, count: model.events(on: day).count))
             }
