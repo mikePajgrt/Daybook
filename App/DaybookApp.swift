@@ -14,6 +14,10 @@ struct DaybookApp: App {
     private let demoColorScheme: ColorScheme?
     /// Debug demo only: the window size the direction contract's first viewport describes.
     private let demoWindowSize: CGSize?
+    #if DEBUG
+    /// Debug demo only (`-demo-link <url>`): a link opened at launch as if a widget had been tapped.
+    private let demoLink: URL?
+    #endif
 
     init() {
         #if DEBUG
@@ -52,6 +56,8 @@ struct DaybookApp: App {
         //   -demo-load-delay <s>     events arrive that many seconds late, as real calendars can
         //   -demo-hour <h[:mm]>      the demo clock at that time of the 17th (10:00 otherwise);
         //                            week and day open an hour before it
+        //   -demo-link <url>         opens that link at launch, as a tap on a widget would (onOpenURL's path),
+        //                            e.g. -demo-link daybook://day/2026-11-19
         //   -demo-widgets <page>     the widget faces instead of the calendar (lock, home, large, tinted,
         //                            tinted-large, prompt, redacted, redacted-home, redacted-large; see
         //                            WidgetGallery); -demo-widgets-appearance light|dark
@@ -115,6 +121,7 @@ struct DaybookApp: App {
             demoColorScheme = arguments.contains("-demo-light") ? .light
                 : arguments.contains("-demo-dark") ? .dark : nil
             demoWindowSize = CGSize(width: 1440, height: 900)
+            demoLink = DemoStaging.link(in: arguments)
             return
         }
         #endif
@@ -123,6 +130,9 @@ struct DaybookApp: App {
                                               widgetRefresher: WidgetRefresher()))
         demoColorScheme = nil
         demoWindowSize = nil
+        #if DEBUG
+        demoLink = nil
+        #endif
     }
 
     var body: some Scene {
@@ -162,11 +172,14 @@ struct DaybookApp: App {
         #if DEBUG && os(macOS)
         .background { if let demoWindowSize { DemoWindowFrame(size: demoWindowSize) } }
         #endif
-        .task { model.start() }
-        .onOpenURL { url in
-            guard let link = DaybookLink(url: url) else { return }
-            model.open(link)
+        .task {
+            model.start()
+            #if DEBUG
+            // Demo only: the link a widget tap would bring, through the same path as onOpenURL below.
+            if let demoLink { model.open(url: demoLink) }
+            #endif
         }
+        .onOpenURL { url in model.open(url: url) }
         #if os(macOS)
         // On the Mac a link opens in the window already open, not in a new one (WindowGroup's default).
         .handlesExternalEvents(preferring: ["*"], allowing: ["*"])

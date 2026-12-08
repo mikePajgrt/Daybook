@@ -40,6 +40,8 @@ import Foundation
 ///   -demo-search-unfocused   with -demo-search: the results without the cursor in the field (no keyboard)
 ///   -demo-search-past        search results scrolled to the first past day
 ///   -demo-settings           the settings: iPhone in the calendars sheet, iPad from the rail, Mac its window
+///   -demo-link <url>         that link opened at launch through `AppModel.open(url:)`, the path of `onOpenURL`,
+///                            so a widget's tap is checked without the system's "Open in Daybook?" question
 enum DemoStaging {
     static let names = ["detail", "detail-readonly", "delete", "editor-new", "editor-edit",
                         "new-calendar", "calendar-color", "categories", "category-editor", "category-delete",
@@ -52,6 +54,11 @@ enum DemoStaging {
     static func value(after flag: String, in arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {
         guard let index = arguments.lastIndex(of: flag), index + 1 < arguments.count else { return nil }
         return arguments[index + 1]
+    }
+
+    /// `-demo-link <url>`: the link to open at launch, as a widget's tap would.
+    static func link(in arguments: [String]) -> URL? {
+        value(after: "-demo-link", in: arguments).flatMap { URL(string: $0) }
     }
 
     /// The detailed event, "Návrh API", on the demo day.

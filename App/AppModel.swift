@@ -591,6 +591,13 @@ final class AppModel {
 
     // MARK: - Links from widgets
 
+    /// A URL the app was asked to open (`onOpenURL`; in demo mode also `-demo-link`): a `daybook://` link opens
+    /// as `open(_ link:)` says, anything else is ignored.
+    func open(url: URL) {
+        guard let link = DaybookLink(url: url) else { return }
+        open(link)
+    }
+
     /// A tap on a widget (spec 5.5): the event's detail when the event is still there and shown right now,
     /// otherwise only its day; a day link opens that day. Never a hidden event, not even as a detached sheet.
     func open(_ link: DaybookLink) {
