@@ -18,6 +18,12 @@ settings:
     # "Stamp build number", so every archive has a new build number for App Store Connect.
     MARKETING_VERSION: "0.2.8"
     CURRENT_PROJECT_VERSION: "1"
+    # The App Group for the visibility snapshot, shared by the app and the widgets
+    # (docs/superpowers/plans/2026-12-08-m6-shared-foundation.md, Task 1). The Mac uses the team-prefixed form.
+    DAYBOOK_APP_GROUP: group.app.trim.daybook
+    "DAYBOOK_APP_GROUP[sdk=macosx*]": XZR6HSC88P.app.trim.daybook
+    # The short commit hash, set by release.sh, build-local-mac.sh and the "Stamp build number" phase.
+    DAYBOOK_COMMIT: ""
 targets:
   Daybook:
     type: application
@@ -26,6 +32,8 @@ targets:
       - path: App
     dependencies:
       - package: DaybookCore
+      # Embedded in PlugIns (iOS) and Contents/PlugIns (Mac).
+      - target: DaybookWidgets
     postBuildScripts:
       - name: Stamp build number
         script: '"$SRCROOT/scripts/stamp-build-number.sh"'
@@ -74,7 +82,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.trim.daybook
-        DAYBOOK_COMMIT: ""
         SWIFT_VERSION: "5.0"
         # Czech is the development language; English comes from App/Localizable.xcstrings and
         # App/InfoPlist.xcstrings. The compiler records every localizable string for the catalogs.
@@ -100,14 +107,45 @@ targets:
         # "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/Daybook.entitlements # unsigned build
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/DaybookCloud-macOS.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": App/DaybookCloud-iOS.entitlements
-        # The App Group for the visibility snapshot (docs/superpowers/plans/2026-12-08-m6-shared-foundation.md,
-        # Task 1). Registered for the app id app.trim.daybook; on the Mac the team-prefixed form
-        # XZR6HSC88P.app.trim.daybook is the fallback, set with "DAYBOOK_APP_GROUP[sdk=macosx*]".
-        DAYBOOK_APP_GROUP: group.app.trim.daybook
-        "DAYBOOK_APP_GROUP[sdk=macosx*]": XZR6HSC88P.app.trim.daybook
       configs:
         Release:
           DAYBOOK_CLOUDKIT_ENVIRONMENT: Production
+
+  # The widgets (docs/superpowers/plans/2026-12-08-m7-widgets.md): lock screen on iOS and iPadOS, home screen
+  # on iOS, iPadOS and the Mac. They read EventKit with the app's permission and the visibility snapshot
+  # from the App Group, and never write either. App files listed here are the only ones they share.
+  DaybookWidgets:
+    type: app-extension
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: Widgets
+      - path: App/System/AppGroup.swift
+    dependencies:
+      - package: DaybookCore
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Daybook
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        DaybookCommit: $(DAYBOOK_COMMIT)
+        DaybookAppGroup: $(DAYBOOK_APP_GROUP)
+        # The widgets never ask; the system shows the app's sentence. The same words, so one translation.
+        NSCalendarsFullAccessUsageDescription: "Daybook zobrazuje a upravuje události z kalendářů, které máte v zařízení."
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.trim.daybook.widgets
+        SWIFT_VERSION: "5.0"
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: XZR6HSC88P
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Widgets/DaybookWidgets-macOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": Widgets/DaybookWidgets-iOS.entitlements
 
   # The app's SwiftData category store, tested on the Mac without a host app or signing identity.
   # The few app files it needs are compiled into the test bundle.
