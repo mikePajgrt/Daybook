@@ -3,7 +3,8 @@ import Foundation
 /// What the app shares with its widgets and alert planner (spec 4.2): the rule's inputs, not a list of
 /// events, so a widget reading EventKit itself stays current however long the app has not run; and what a
 /// widget needs to draw like the app: the categories (colour, symbol, whether they override the calendar's
-/// colour) and the colour theme. Calendar colours come from EventKit.
+/// colour), the colour theme and the appearance (system, light, dark), so a widget can look like the app even
+/// when the app forces one. Calendar colours come from EventKit.
 public struct VisibilitySnapshot: Codable, Equatable, Sendable {
     /// The format this code writes and the only one it reads.
     public static let currentVersion = 1
@@ -14,20 +15,27 @@ public struct VisibilitySnapshot: Codable, Equatable, Sendable {
     public let categories: [Category]
     /// `ColorTheme.rawValue`; a name this build does not know reads as the default (`theme`).
     public let themeID: String
+    /// `AppearanceChoice.rawValue`; a name this build does not know reads as the system's (`appearance`).
+    public let appearanceID: String
 
-    public init(rule: VisibilityRule, categories: [Category], theme: ColorTheme) {
+    public init(rule: VisibilityRule, categories: [Category], theme: ColorTheme,
+                appearance: AppearanceChoice = .system) {
         version = Self.currentVersion
         self.rule = rule
         self.categories = categories
         themeID = theme.rawValue
+        appearanceID = appearance.rawValue
     }
 
     private enum CodingKeys: String, CodingKey {
         case version, rule, categories
         case themeID = "theme"
+        case appearanceID = "appearance"
     }
 
     public var theme: ColorTheme { ColorTheme(rawValue: themeID) ?? .default }
+
+    public var appearance: AppearanceChoice { AppearanceChoice(rawValue: appearanceID) ?? .system }
 
     /// The file's bytes: keys sorted, so the same snapshot always gives the same bytes.
     public func encoded() throws -> Data {

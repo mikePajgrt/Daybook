@@ -52,7 +52,7 @@ fileprivate typealias Category = DaybookCore.Category
     }
 
     static var snapshot: VisibilitySnapshot {
-        VisibilitySnapshot(rule: rule, categories: [children, health], theme: .boss)
+        VisibilitySnapshot(rule: rule, categories: [children, health], theme: .boss, appearance: .dark)
     }
 
     static func folder() throws -> URL {
@@ -66,6 +66,7 @@ fileprivate typealias Category = DaybookCore.Category
         #expect(reading == .valid(Self.snapshot))
         #expect(reading.snapshot?.rule == Self.rule)
         #expect(reading.snapshot?.theme == .boss)
+        #expect(reading.snapshot?.appearance == .dark)
         #expect(reading.snapshot?.categories.first?.color == Self.children.color)
         #expect(reading.snapshot?.categories.first?.overridesCalendarColor == true)
     }
@@ -73,7 +74,7 @@ fileprivate typealias Category = DaybookCore.Category
     @Test func theSnapshotCarriesItsVersion() throws {
         let object = try Self.json(try Self.snapshot.encoded())
         #expect(object["version"] as? Int == VisibilitySnapshot.currentVersion)
-        #expect(Set(object.keys) == ["version", "rule", "categories", "theme"])
+        #expect(Set(object.keys) == ["version", "rule", "categories", "theme", "appearance"])
     }
 
     @Test func theSameSnapshotGivesTheSameBytes() throws {
@@ -110,6 +111,32 @@ fileprivate typealias Category = DaybookCore.Category
         let reading = VisibilitySnapshot.reading(try JSONSerialization.data(withJSONObject: object))
         #expect(reading.snapshot?.theme == ColorTheme.default)
         #expect(reading.snapshot?.rule == Self.rule)
+    }
+
+    @Test func theAppearanceIsWrittenAsItsRawValue() throws {
+        let object = try Self.json(try Self.snapshot.encoded())
+        #expect(object["appearance"] as? String == "dark")
+        let light = VisibilitySnapshot(rule: Self.rule, categories: [], theme: .kiss, appearance: .light)
+        #expect(VisibilitySnapshot.reading(try light.encoded()).snapshot?.appearance == .light)
+    }
+
+    @Test func anUnknownAppearanceReadsAsTheSystem() throws {
+        var object = try Self.json(try Self.snapshot.encoded())
+        object["appearance"] = "sepia"
+        let reading = VisibilitySnapshot.reading(try JSONSerialization.data(withJSONObject: object))
+        #expect(reading.snapshot?.appearance == AppearanceChoice.system)
+        #expect(reading.snapshot?.theme == .boss)
+        #expect(reading.snapshot?.rule == Self.rule)
+    }
+
+    @Test func aMissingAppearanceIsUnreadable() throws {
+        var object = try Self.json(try Self.snapshot.encoded())
+        object["appearance"] = nil
+        #expect(VisibilitySnapshot.reading(try JSONSerialization.data(withJSONObject: object)) == .unknown(.unreadable))
+    }
+
+    @Test func theAppearanceDefaultsToTheSystem() {
+        #expect(VisibilitySnapshot(rule: Self.rule, categories: [], theme: .kiss).appearance == .system)
     }
 
     @Test func theFileWritesAndReads() throws {
