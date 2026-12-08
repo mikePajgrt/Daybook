@@ -147,7 +147,11 @@ struct DaybookApp: App {
         #endif
         let alertScheduler = AlertScheduler(center: alertCenter, background: background)
         alertScheduler.logsRequests = AlertProbe.logsRequests
-        let model = AppModel(store: EventKitCalendarStore(), categoryStore: CategoryContainer.makeStore(),
+        let store = EventKitCalendarStore()
+        #if DEBUG && targetEnvironment(simulator)
+        AlertProbe.seedIfRequested(in: store.eventStore)
+        #endif
+        let model = AppModel(store: store, categoryStore: CategoryContainer.makeStore(),
                              calendar: calendar, snapshotWriter: VisibilitySnapshotWriter.appGroup(),
                              widgetRefresher: WidgetRefresher(),
                              alertSettings: AlertSettingsModel(center: alertCenter, defaults: .standard),
@@ -208,6 +212,16 @@ struct DaybookApp: App {
             #if DEBUG
             // Demo only: the link a widget tap would bring, through the same path as onOpenURL below.
             if let demoLink { model.open(url: demoLink) }
+            // The alert probe (App/Debug/AlertProbe.swift): never in demo mode, whose model has no scheduler.
+            if AlertProbe.switchesOn, let alerts = model.alertSettings, !alerts.isOn {
+                await alerts.setOn(true)
+            }
+            if AlertProbe.switchesOff, let alerts = model.alertSettings, alerts.isOn { await alerts.setOn(false) }
+            if AlertProbe.hidesCalendar || AlertProbe.showsCalendar,
+               let probe = model.calendars.first(where: { $0.title == AlertProbe.calendarTitle }),
+               model.filter.isVisible(probe.id) == AlertProbe.hidesCalendar {
+                model.toggle(probe)
+            }
             #endif
         }
         .onOpenURL { url in model.open(url: url) }
