@@ -37,6 +37,16 @@ struct WidgetFace: View {
             }
         }
         .modifier(FaceTheme(data: source.data, ink: ink))
+        .modifier(TextSizeCap(largest: Self.largestTextSize(for: shape)))
+    }
+
+    /// The largest text size a shape is drawn at, `nil` for no cap. The lock-screen shapes have a fixed small
+    /// size and nothing to give up but lines: beyond `.accessibility2` their text no longer fits and is cut
+    /// (the line above the clock is set by the system in its own font, so the cap changes nothing there). The
+    /// home-screen and Mac sizes are not capped: they give up rows instead. Every face, the prompt and the
+    /// neutral face draw through here, in the widget and in the gallery alike.
+    static func largestTextSize(for shape: WidgetShape) -> DynamicTypeSize? {
+        shape.isLockScreen ? .accessibility2 : nil
     }
 
     /// What VoiceOver says for the whole widget while the system hides its content: the widget's name, never a
@@ -77,6 +87,19 @@ struct WidgetFace: View {
             return (data.next(at: date, calendar: calendar).map { DaybookLink.event($0.event.key) } ?? today).url
         case .agenda:
             return today.url
+        }
+    }
+}
+
+/// Holds the text size at or below `largest`; leaves it alone when `nil`.
+private struct TextSizeCap: ViewModifier {
+    let largest: DynamicTypeSize?
+
+    func body(content: Content) -> some View {
+        if let largest {
+            content.dynamicTypeSize(...largest)
+        } else {
+            content
         }
     }
 }

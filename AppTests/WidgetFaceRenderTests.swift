@@ -142,6 +142,14 @@ import Testing
         #expect(WidgetFace.link(kind: .agenda, source: source, date: Self.now, calendar: Self.calendar)
                 == DaybookLink.day(year: 2026, month: 11, day: 17).url)
     }
+    /// The lock-screen shapes stop growing at the largest text size whose faces still fit; the home-screen and
+    /// Mac sizes are not capped (they give up rows instead).
+    @Test func onlyTheLockScreenCapsTheTextSize() {
+        for shape in WidgetShape.allCases {
+            #expect(WidgetFace.largestTextSize(for: shape) == (shape.isLockScreen ? .accessibility2 : nil), "\(shape)")
+        }
+    }
+
     @Test func aHiddenWidgetSaysOnlyItsNameAndOpensOnlyTheApp() throws {
         let source = Self.source(theme: .default)
         let data = try #require(source.data)
