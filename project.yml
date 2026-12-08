@@ -65,6 +65,10 @@ targets:
         DaybookCloudKitEnvironment: $(DAYBOOK_CLOUDKIT_ENVIRONMENT)
         # The App Group shared with the widgets (M7); empty in the unsigned local Mac build.
         DaybookAppGroup: $(DAYBOOK_APP_GROUP)
+        # Links from the widgets (daybook://event, daybook://day, daybook://open; DaybookLink in DaybookCore).
+        CFBundleURLTypes:
+          - CFBundleURLName: app.trim.daybook
+            CFBundleURLSchemes: [daybook]
         # The app uses no encryption of its own (only the system's HTTPS through CloudKit).
         ITSAppUsesNonExemptEncryption: false
         # Mac: closing the window does not quit the app (see MacAppDelegate).

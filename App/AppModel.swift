@@ -578,6 +578,29 @@ final class AppModel {
         }
     }
 
+    // MARK: - Links from widgets
+
+    /// A tap on a widget (spec 5.5): the event's detail when the event is still there and shown right now,
+    /// otherwise only its day; a day link opens that day. Never a hidden event, not even as a detached sheet.
+    func open(_ link: DaybookLink) {
+        switch LinkTarget.resolve(link, candidates: linkCandidates(for: link), calendar: calendar,
+                                  isVisible: { self.isVisible($0) }) {
+        case .event(let event): open(event)
+        case .day(let day): show(day: day)
+        case .nothing: break
+        }
+    }
+
+    /// The events of the linked occurrence's day and the days either side, read now: the cache may not hold them
+    /// (a cold launch, another month on screen).
+    private func linkCandidates(for link: DaybookLink) -> [EventInfo] {
+        guard case .event(let key) = link, store.access == .granted else { return [] }
+        let day = calendar.startOfDay(for: key.occurrenceStart)
+        guard let start = calendar.date(byAdding: .day, value: -1, to: day),
+              let end = calendar.date(byAdding: .day, value: 2, to: day) else { return [] }
+        return store.events(in: DateInterval(start: start, end: end), calendarIDs: Set(store.calendars().map(\.id)))
+    }
+
     /// Everything planned on `day`, all-day and multi-day events first. Covers the days on screen.
     func events(on day: Date) -> [EventInfo] {
         if let column = gridDays.firstIndex(of: day) {

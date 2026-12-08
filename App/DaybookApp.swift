@@ -161,6 +161,14 @@ struct DaybookApp: App {
         .background { if let demoWindowSize { DemoWindowFrame(size: demoWindowSize) } }
         #endif
         .task { model.start() }
+        .onOpenURL { url in
+            guard let link = DaybookLink(url: url) else { return }
+            model.open(link)
+        }
+        #if os(macOS)
+        // On the Mac a link opens in the window already open, not in a new one (WindowGroup's default).
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+        #endif
     }
 }
 
