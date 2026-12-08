@@ -20,14 +20,17 @@ struct WidgetFace: View {
             case .prompt:
                 PromptFace(shape: shape, ink: ink)
             case .ready(let data):
-                // Everything drawn from events is privacy sensitive, "Nic v plánu" too (it tells the calendar's
-                // state); the prompt is not. Redacted, VoiceOver hears only the widget's name.
+                // While the system hides the content, the face drawn from the data is not drawn at all: greyed
+                // text would still show its stations, tints, rows and count. The neutral face (the widget's
+                // name) is the same for every day and is not privacy sensitive, so redaction leaves it as it is.
+                // Every face goes through here, so a new one cannot skip this.
                 if let spoken = Self.spokenLabel(kind: kind, redacted: redaction.contains(.privacy)) {
-                    ready(data)
-                        .privacySensitive()
+                    NeutralFace(shape: shape, ink: ink, kind: kind)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(spoken)
                 } else {
+                    // Everything drawn from events is privacy sensitive, "Nic v plánu" too (it tells the
+                    // calendar's state): the system's signal that this branch must not show on a locked device.
                     ready(data)
                         .privacySensitive()
                 }
