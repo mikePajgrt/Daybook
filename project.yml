@@ -173,6 +173,9 @@ targets:
       - path: Widgets/Extension/WidgetSample.swift
       - path: Widgets/Extension/WidgetEventSource.swift
       - path: Widgets/Extension/WidgetDiagnostics.swift
+      - path: Widgets/Extension/WidgetEntryView.swift
+      - path: Widgets/Extension/NextEventWidget.swift
+      - path: Widgets/Extension/AgendaWidget.swift
       - path: App/System/EventKitEvents.swift
       - path: Widgets/Faces
       - path: App/Theme/Theme.swift
