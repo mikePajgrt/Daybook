@@ -47,6 +47,18 @@
    "other": "%lld events"
   }
  },
+ "Ještě %lld událostí": {
+  "cs": {
+   "few": "Ještě %lld události",
+   "many": "Ještě %lld události",
+   "one": "Ještě 1 událost",
+   "other": "Ještě %lld událostí"
+  },
+  "en": {
+   "one": "1 more event",
+   "other": "%lld more events"
+  }
+ },
  "Kategorie je přiřazená k %lld událostem a sériím. Odebere se z nich, události samotné zůstanou v kalendáři.": {
   "cs": {
    "few": "Kategorie je přiřazená k %lld událostem a sériím. Odebere se z nich, události samotné zůstanou v kalendáři.",

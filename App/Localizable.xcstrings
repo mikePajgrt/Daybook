@@ -259,6 +259,16 @@
         }
       }
     },
+    "Agenda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenda"
+          }
+        }
+      }
+    },
     "Aktovka": {
       "localizations": {
         "en": {
@@ -675,6 +685,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "This event only"
+          }
+        }
+      }
+    },
+    "Ještě %lld událostí": {
+      "localizations": {
+        "cs": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ještě %lld události"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ještě %lld události"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ještě 1 událost"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ještě %lld událostí"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "1 more event"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more events"
+                }
+              }
+            }
           }
         }
       }
@@ -1449,6 +1511,16 @@
         }
       }
     },
+    "Nic v plánu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing planned"
+          }
+        }
+      }
+    },
     "Nikdy": {
       "localizations": {
         "en": {
@@ -1739,6 +1811,16 @@
         }
       }
     },
+    "Otevřete Daybook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Daybook"
+          }
+        }
+      }
+    },
     "Otevřít Nastavení": {
       "localizations": {
         "en": {
@@ -1879,6 +1961,16 @@
         }
       }
     },
+    "Probíhá, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In progress, %@"
+          }
+        }
+      }
+    },
     "Promoční čepice": {
       "localizations": {
         "en": {
@@ -1999,22 +2091,22 @@
         }
       }
     },
-    "Přiřazeno celé sérii. Odeberte ho volbou Celá série.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Assigned to the whole series. Remove it under Whole series."
-          }
-        }
-      }
-    },
     "Příbor": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Cutlery"
+          }
+        }
+      }
+    },
+    "Příští událost": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next Event"
           }
         }
       }
@@ -2255,6 +2347,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Now"
+          }
+        }
+      }
+    },
+    "Teď, do %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now, until %@"
+          }
+        }
+      }
+    },
+    "Teď: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now: %@"
           }
         }
       }
@@ -2569,16 +2681,6 @@
         }
       }
     },
-    "V ukázkovém režimu nejsou události v systémovém kalendáři, takže se editor pozvánek neotevře.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In demo mode the events are not in the system calendar, so the invitation editor does not open."
-          }
-        }
-      }
-    },
     "V zapnutých kalendářích a kategoriích žádná událost neobsahuje „%@“.": {
       "localizations": {
         "en": {
@@ -2715,6 +2817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Every calendar on this device is read-only. Create one with New calendar, or add an account in Settings."
+          }
+        }
+      }
+    },
+    "Widget pak ukáže nejbližší události.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The widget then shows your next events."
           }
         }
       }
@@ -2935,6 +3047,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Zítra": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
+          }
+        }
+      }
+    },
+    "Zítra %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow %@"
+          }
+        }
+      }
+    },
+    "Zítra %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Zítra, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow, %@"
           }
         }
       }
