@@ -19,6 +19,7 @@ struct DaybookApp: App {
         #if DEBUG
         // Before anything else (EventKit, the category store, any window): create the CloudKit schema and quit.
         CloudKitSchemaInitializer.runIfRequested()
+        AppGroupProbe.runIfRequested()
         DemoStaging.forceLocale(ProcessInfo.processInfo.arguments)
         #endif
         let calendar = Calendar.current

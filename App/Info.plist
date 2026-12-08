@@ -20,6 +20,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>DaybookAppGroup</key>
+	<string>$(DAYBOOK_APP_GROUP)</string>
 	<key>DaybookCloudKitContainer</key>
 	<string>$(DAYBOOK_CLOUDKIT_CONTAINER)</string>
 	<key>DaybookCloudKitEnvironment</key>

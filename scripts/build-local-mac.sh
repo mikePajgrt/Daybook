@@ -11,5 +11,5 @@ xcodebuild -project Daybook.xcodeproj -scheme Daybook -destination 'platform=mac
   -derivedDataPath .build/local -quiet build \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" DAYBOOK_COMMIT="$COMMIT" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
-  CODE_SIGN_ENTITLEMENTS=App/Daybook.entitlements DAYBOOK_CLOUDKIT_CONTAINER= || exit 1
+  CODE_SIGN_ENTITLEMENTS=App/Daybook.entitlements DAYBOOK_CLOUDKIT_CONTAINER= DAYBOOK_APP_GROUP= || exit 1
 echo ".build/local/Build/Products/Debug/Daybook.app"

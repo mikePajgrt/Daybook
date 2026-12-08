@@ -53,6 +53,8 @@ targets:
         DaybookCloudKitContainer: $(DAYBOOK_CLOUDKIT_CONTAINER)
         # Development or Production, as in the entitlements; the category store's file name follows it.
         DaybookCloudKitEnvironment: $(DAYBOOK_CLOUDKIT_ENVIRONMENT)
+        # The App Group shared with the widgets (M7); empty in the unsigned local Mac build.
+        DaybookAppGroup: $(DAYBOOK_APP_GROUP)
         # The app uses no encryption of its own (only the system's HTTPS through CloudKit).
         ITSAppUsesNonExemptEncryption: false
         # Mac: closing the window does not quit the app (see MacAppDelegate).
@@ -98,6 +100,10 @@ targets:
         # "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/Daybook.entitlements # unsigned build
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/DaybookCloud-macOS.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": App/DaybookCloud-iOS.entitlements
+        # The App Group for the visibility snapshot (docs/superpowers/plans/2026-12-08-m6-shared-foundation.md,
+        # Task 1). Registered for the app id app.trim.daybook; on the Mac the team-prefixed form
+        # XZR6HSC88P.app.trim.daybook is the fallback, set with "DAYBOOK_APP_GROUP[sdk=macosx*]".
+        DAYBOOK_APP_GROUP: group.app.trim.daybook
       configs:
         Release:
           DAYBOOK_CLOUDKIT_ENVIRONMENT: Production
@@ -113,6 +119,7 @@ targets:
       - path: App/System/CategoryRecords.swift
       - path: App/System/SwiftDataCategoryStore.swift
       - path: App/System/CategoryContainer.swift
+      - path: App/System/AppGroup.swift
     dependencies:
       - package: DaybookCore
     settings:
