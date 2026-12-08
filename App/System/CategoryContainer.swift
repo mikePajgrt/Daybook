@@ -1,6 +1,7 @@
 import DaybookCore
 import Foundation
 import OSLog
+import CoreData
 import SwiftData
 
 /// Opens the category storage. Sync is on only when the build names a CloudKit container
@@ -52,9 +53,15 @@ enum CategoryContainer {
     static func makeStore(cloudContainerID: String? = cloudContainerID()) -> CategoryStore {
         if let cloudContainerID {
             do {
-                let container = try ModelContainer(for: schema, configurations: cloudConfiguration(cloudContainerID))
+                // Before the container opens, so its first events are not missed.
+                let importEvents = CloudImportEvents()
+                let configuration = cloudConfiguration(cloudContainerID)
+                let container = try ModelContainer(for: schema, configurations: configuration)
                 moveDeviceOnlyCategories(into: container)
-                return SwiftDataCategoryStore(container: container, cloudContainerID: cloudContainerID)
+                let storeID = storeIdentifier(at: configuration.url)
+                if storeID == nil { log.error("The synced category store has no identifier; categories stay in the app") }
+                return SwiftDataCategoryStore(container: container, cloudContainerID: cloudContainerID,
+                                              storeID: storeID, importEvents: importEvents)
             } catch {
                 log.error("The synced category store did not open: \(error.localizedDescription, privacy: .public)")
             }
@@ -74,6 +81,13 @@ enum CategoryContainer {
     /// (`cloudContainerID` set) but the synced store did not open: then it may lack categories from other devices.
     static func deviceOnlyRole(cloudContainerID: String?) -> (state: CategorySyncState, isFallback: Bool) {
         cloudContainerID == nil ? (.localOnly, false) : (.iCloudUnavailable, true)
+    }
+
+    /// The identifier of the store file at `url` (`NSStoreUUIDKey`): what the store's CloudKit events carry as
+    /// `storeIdentifier`. A new file has a new one. `nil` when the file has no readable metadata.
+    static func storeIdentifier(at url: URL) -> String? {
+        let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
+        return metadata?[NSStoreUUIDKey] as? String
     }
 
     // MARK: Configurations

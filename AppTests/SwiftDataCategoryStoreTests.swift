@@ -1,3 +1,4 @@
+import CloudKit
 import CoreData
 import DaybookCore
 import Foundation
@@ -291,5 +292,47 @@ import Testing
         let fallback = CategoryContainer.deviceOnlyRole(cloudContainerID: "iCloud.app.trim.daybook")
         #expect(fallback.state == .iCloudUnavailable)
         #expect(fallback.isFallback)
+    }
+
+    /// The identifier the store's CloudKit events carry (`NSStoreUUIDKey`): the same for the file every time it
+    /// opens, another one for a new file, none for a missing file.
+    @Test func aStoreFileKeepsItsIdentifierAndANewFileGetsAnother() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "DaybookStoreID-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func open(_ name: String) throws -> URL {
+            let url = folder.appending(path: "\(name).store")
+            let container = try ModelContainer(for: CategoryContainer.schema, configurations: ModelConfiguration(
+                name, schema: CategoryContainer.schema, url: url, cloudKitDatabase: .none))
+            _ = SwiftDataCategoryStore(container: container, cloudContainerID: nil, state: .localOnly).categories()
+            return url
+        }
+        let first = try #require(CategoryContainer.storeIdentifier(at: try open("A")))
+        #expect(CategoryContainer.storeIdentifier(at: try open("A")) == first)
+        let other = try #require(CategoryContainer.storeIdentifier(at: try open("B")))
+        #expect(other != first)
+        #expect(CategoryContainer.storeIdentifier(at: folder.appending(path: "missing.store")) == nil)
+    }
+
+    @Test func theAccountStatusDecidesWhetherAnImportIsAwaited() {
+        #expect(CloudAccount(CKAccountStatus.available) == .available)
+        #expect(CloudAccount(CKAccountStatus.noAccount) == .absent)
+        #expect(CloudAccount(CKAccountStatus.restricted) == .absent)
+        #expect(CloudAccount(CKAccountStatus.temporarilyUnavailable) == .uncertain)
+        #expect(CloudAccount(CKAccountStatus.couldNotDetermine) == .uncertain)
+    }
+
+    @Test func anImportDoesNotMakeADeviceOnlyStoreReliableOrUnreliable() throws {
+        let defaults = UserDefaults(suiteName: "SwiftDataCategoryStoreTests-\(UUID().uuidString)")!
+        let fallback = SwiftDataCategoryStore(container: try Self.container(), cloudContainerID: nil,
+                                              state: .iCloudUnavailable, isFallback: true, storeID: "S",
+                                              defaults: defaults)
+        fallback.importEnded(store: "S", succeeded: true)
+        #expect(!fallback.readsReliably)
+        let chosen = SwiftDataCategoryStore(container: try Self.container(), cloudContainerID: nil, state: .localOnly,
+                                            storeID: "S", defaults: defaults)
+        chosen.importEnded(store: "S", succeeded: false)
+        #expect(chosen.readsReliably)
     }
 }

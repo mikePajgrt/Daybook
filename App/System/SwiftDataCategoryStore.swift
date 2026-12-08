@@ -12,6 +12,13 @@ final class SwiftDataCategoryStore: CategoryStore {
     private(set) var syncState: CategorySyncState
     /// The device-only file opened because the synced store failed: it may lack what other devices hold.
     private let isFallback: Bool
+    /// The synced store's identifier (`NSStoreUUIDKey`), which its CloudKit events carry; `nil` when unknown.
+    private let storeID: String?
+    /// Which synced store finished an import from iCloud on this device (spec 4.3).
+    private let firstImport: FirstImportMemory
+    /// The iCloud account as last learnt; only for a synced store.
+    private var account = CloudAccount.unknown
+    private let importEvents: CloudImportEvents?
     /// The last fetch of each kind failed (and read as empty).
     private var categoriesReadFailed = false
     private var assignmentsReadFailed = false
@@ -21,10 +28,16 @@ final class SwiftDataCategoryStore: CategoryStore {
 
     /// `cloudContainerID` is set when the container syncs; its account status then decides the state.
     /// `isFallback`: this device-only store stands in for a synced one that did not open.
+    /// `storeID` and `importEvents` (a synced store only): the store's identifier and its CloudKit import events,
+    /// which tell when its first import finished; `defaults` remembers that.
     init(container: ModelContainer, cloudContainerID: String?, state: CategorySyncState = .syncing,
-         isFallback: Bool = false) {
+         isFallback: Bool = false, storeID: String? = nil, importEvents: CloudImportEvents? = nil,
+         defaults: UserDefaults = .standard) {
         context = ModelContext(container)
         self.isFallback = isFallback
+        self.storeID = storeID
+        firstImport = FirstImportMemory(defaults: defaults)
+        self.importEvents = importEvents
         context.autosaveEnabled = false
         self.cloudContainerID = cloudContainerID
         syncState = cloudContainerID == nil ? state : .syncing
@@ -38,9 +51,24 @@ final class SwiftDataCategoryStore: CategoryStore {
             self?.continuation.yield()
         })
         observers.append(center.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak self] _ in
-            self?.refreshAccountStatus()
+            guard let self else { return }
+            // Another account (or the same one again) needs its own first import before categories leave the app.
+            self.firstImport.forget()
+            self.continuation.yield()
+            self.refreshAccountStatus()
         })
+        importEvents?.onImportEnded = { [weak self] eventStore, succeeded in
+            self?.importEnded(store: eventStore, succeeded: succeeded)
+        }
         refreshAccountStatus()
+    }
+
+    /// An import from iCloud ended. The open store's first successful one makes its reads reliable; the change
+    /// is announced even when the import brought nothing, so the snapshot is written then.
+    func importEnded(store eventStore: String, succeeded: Bool) {
+        if firstImport.importEnded(eventStore: eventStore, succeeded: succeeded, openStore: storeID) {
+            continuation.yield()
+        }
     }
 
     deinit { observers.forEach(NotificationCenter.default.removeObserver) }
@@ -52,8 +80,12 @@ final class SwiftDataCategoryStore: CategoryStore {
             DispatchQueue.main.async {
                 guard let self else { return }
                 let state: CategorySyncState = status == .available ? .syncing : .iCloudUnavailable
-                if state != self.syncState {
+                let account = CloudAccount(status)
+                // Signed out: whichever account signs in next needs its own first import.
+                let forgot = account == .absent && self.firstImport.forget()
+                if state != self.syncState || account != self.account || forgot {
                     self.syncState = state
+                    self.account = account
                     self.continuation.yield()
                 }
             }
@@ -62,7 +94,12 @@ final class SwiftDataCategoryStore: CategoryStore {
 
     // MARK: Reading
 
-    var readsReliably: Bool { !isFallback && !categoriesReadFailed && !assignmentsReadFailed }
+    var readsReliably: Bool {
+        let role: CategoryStoreRole = cloudContainerID != nil ? .synced : isFallback ? .fallback : .deviceOnly
+        return CategoryReadTrust.readsReliably(role: role, account: account,
+                                               firstImportFinished: firstImport.hasFinished(store: storeID),
+                                               readFailed: categoriesReadFailed || assignmentsReadFailed)
+    }
 
     // A failed fetch still reads as empty for the app's own views; `readsReliably` reports it.
     private func categoryRecords() -> [CategoryRecord] {
@@ -202,4 +239,38 @@ final class SwiftDataCategoryStore: CategoryStore {
         }
         continuation.yield()
     }
+}
+
+extension CloudAccount {
+    init(_ status: CKAccountStatus) {
+        switch status {
+        case .available: self = .available
+        case .noAccount, .restricted: self = .absent
+        case .temporarilyUnavailable, .couldNotDetermine: self = .uncertain
+        @unknown default: self = .uncertain
+        }
+    }
+}
+
+/// Reports every CloudKit import that ended, with its store's identifier, from
+/// `NSPersistentCloudKitContainer.eventChangedNotification`, which SwiftData's synced container posts too
+/// (each event twice: when it starts, without an end date, and when it ends). Created before the container
+/// opens, so no event is missed; `onImportEnded` is set by the store on the main queue before any event is
+/// delivered there.
+final class CloudImportEvents {
+    /// Called on the main queue with the store identifier and whether the import succeeded.
+    var onImportEnded: ((String, Bool) -> Void)?
+    private var observer: NSObjectProtocol?
+
+    init() {
+        observer = NotificationCenter.default.addObserver(forName: NSPersistentCloudKitContainer.eventChangedNotification,
+                                                          object: nil, queue: .main) { [weak self] note in
+            guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+                    as? NSPersistentCloudKitContainer.Event,
+                  event.type == .import, event.endDate != nil else { return }
+            self?.onImportEnded?(event.storeIdentifier, event.succeeded)
+        }
+    }
+
+    deinit { observer.map(NotificationCenter.default.removeObserver) }
 }
