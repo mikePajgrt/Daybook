@@ -34,27 +34,15 @@ enum WidgetText {
     static let shownCharacters = 200
     /// The same bound in Unicode scalars.
     static let shownScalars = shownCharacters * scalarsPerCharacter
-    /// Scalars allowed per character by the two bounds above. Czech letters take at most two (a base and a háček
-    /// or čárka, written decomposed), emoji sequences up to about seven but are rare in titles; four per
-    /// character leaves every ordinary text whole up to the character bound and stops a cluster of thousands.
-    static let scalarsPerCharacter = 4
+    /// Scalars allowed per character (see `TextBound`).
+    static let scalarsPerCharacter = TextBound.scalarsPerCharacter
 
     /// The start of an event's text, at most `characters` characters and `characters * scalarsPerCharacter`
     /// Unicode scalars, cut first by scalars (never walking the whole text by characters) and then by
     /// characters. `next` is the first scalar after it (`nil` when the text ends there); `more` whether anything
-    /// but spaces follows. Every bound on an event's text goes through here.
+    /// but spaces follows. Every bound on an event's text goes through `TextBound`.
     static func head(of text: String, characters: Int) -> (head: String, next: Unicode.Scalar?, more: Bool) {
-        let scalars = text.unicodeScalars
-        let scalarEnd = scalars.index(scalars.startIndex, offsetBy: characters * scalarsPerCharacter,
-                                      limitedBy: scalars.endIndex) ?? scalars.endIndex
-        let rest = scalars[scalarEnd...]
-        let bounded = String(String.UnicodeScalarView(scalars[..<scalarEnd]))
-        if let end = bounded.index(bounded.startIndex, offsetBy: characters, limitedBy: bounded.endIndex),
-           end < bounded.endIndex {
-            let tail = bounded.unicodeScalars[end...]
-            return (String(bounded[..<end]), tail.first, tail.contains { $0 != " " } || rest.contains { $0 != " " })
-        }
-        return (bounded, rest.first, rest.contains { $0 != " " })
+        TextBound.head(of: text, characters: characters)
     }
 
     /// A title cut after whole words, longest first, each ending in "…" ("Návrh API pro…", "Návrh…"), for a
@@ -98,8 +86,7 @@ enum WidgetText {
 
     /// `text` as a face lays it out: its `head` of `shownCharacters`, then "…" when that is not all of it.
     static func shown(_ text: String) -> String {
-        let (head, next, _) = Self.head(of: text, characters: shownCharacters)
-        return next == nil ? text : head + "…"
+        TextBound.shown(text, characters: shownCharacters)
     }
 
     /// An event's title as a face lays it out ("Bez názvu" when it has none).
