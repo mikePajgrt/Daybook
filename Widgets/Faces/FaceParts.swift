@@ -40,13 +40,39 @@ extension WidgetInk {
 
 /// The station mark of an event: its calendar's line (hatched with its category's colour when that overrides
 /// the calendar's, The Shared Line Rule) in full colour; a plain line in the system ink, accentable, otherwise.
+/// It grows with the text beside it: line, dot and ring are the app's 3, 7 and 1.5 pt at the default size and
+/// scale as the caption does (up to twice), so at accessibility sizes the station does not shrink to a speck beside the words.
+/// Its frame is the dot's width, so nothing overhangs the widget's margin and a heading above lines up with it.
 struct FaceStationMark: View {
     let event: EventInfo
     let data: WidgetData
     let passed: Bool
     let ink: WidgetInk
+    /// The mark's height at the default text size (a row); `nil` takes the height it is given (a block).
+    var height: CGFloat? = FaceStationMark.rowHeight
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
+
+    static let rowHeight: CGFloat = 14
+
+    /// Twice the default at most: beyond that the dot outweighs the words it marks.
+    private var scale: CGFloat { min(unit, 2) }
 
     var body: some View {
+        GeometryReader { box in
+            mark
+                .frame(width: StationDot.diameter, height: box.size.height / scale)
+                .scaleEffect(scale)
+                .frame(width: box.size.width, height: box.size.height)
+        }
+        .frame(width: Self.width(unit))
+        .frame(height: height.map { $0 * scale })
+        .accessibilityHidden(true)
+    }
+
+    /// The mark's width for a caption-relative `unit`, for faces that set text beside a stretched mark.
+    static func width(_ unit: CGFloat) -> CGFloat { StationDot.diameter * min(unit, 2) }
+
+    @ViewBuilder private var mark: some View {
         if ink.usesColor {
             let line = data.calendar(event.calendarID)?.color ?? Theme.fallbackLine
             StationMark(color: Theme.line(line), hatch: data.category(for: event)?.hatchColor.map(Theme.line),
@@ -62,29 +88,43 @@ struct FaceStationMark: View {
                 }
                 .foregroundStyle(.primary)
                 .widgetAccentable()
-                .accessibilityHidden(true)
         }
     }
 }
 
-/// One event: station mark, start time (or "Celý den"), title in its category's colour (full colour only),
-/// the category symbol when it fits. VoiceOver reads it as the app does.
+/// One event: station mark, start time (or "Celý den") right-aligned in a slot as wide as `timeSlot`, title in
+/// its category's colour (full colour only), the category symbol when it fits. VoiceOver reads it as the app does.
 struct FaceRow: View {
     let event: EventInfo
     let data: WidgetData
     let now: Date
     let calendar: Calendar
     let ink: WidgetInk
+    var font: Font = .caption
+    /// The widest time among the rows drawn with this one, so their titles share one left edge
+    /// (The Tabular Figures Rule): `FaceRow.slot(for:)`.
+    var timeSlot: String = FaceRow.timedSlot
+
+    static let timedSlot = "00:00"
+
+    /// "Celý den" when an all-day row is among `events`, "00:00" otherwise.
+    static func slot(for events: [EventInfo]) -> String {
+        events.contains(where: \.isAllDay) ? WidgetText.allDay : timedSlot
+    }
 
     var body: some View {
         let category = data.category(for: event)
         let passed = event.hasPassed(at: now, calendar: calendar)
         HStack(alignment: .center, spacing: 6) {
             FaceStationMark(event: event, data: data, passed: passed, ink: ink)
-                .frame(height: 14)
-            Text(event.isAllDay ? WidgetText.allDay : TimeText.time(event.start))
+            Text(timeSlot)
+                .hidden()
+                .overlay(alignment: .trailing) {
+                    Text(event.isAllDay ? WidgetText.allDay : TimeText.time(event.start))
+                        .fixedSize()
+                        .foregroundStyle(ink.secondary)
+                }
                 .monospacedDigit()
-                .foregroundStyle(ink.secondary)
                 .fixedSize()
             Text(EventWords.title(of: event))
                 .lineLimit(1)
@@ -93,7 +133,7 @@ struct FaceRow: View {
                 .withCategorySymbol(category, spacing: 3)
             Spacer(minLength: 0)
         }
-        .font(.caption)
+        .font(font)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(EventWords.spoken(event, calendar: calendar,
                                               calendarTitle: data.calendar(event.calendarID)?.title, category: category))

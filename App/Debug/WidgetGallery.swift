@@ -92,8 +92,10 @@ struct WidgetGalleryView: View {
                             .redacted(reason: page.isRedacted ? .privacy : [])
                             .padding(item.shape.nominalMargin)
                             .frame(width: item.shape.nominalSize.width, height: item.shape.nominalSize.height)
-                            .background { FaceGround(data: source.data, ink: item.ink) }
-                            .clipShape(RoundedRectangle(cornerRadius: item.shape.isLockScreen ? 12 : 22, style: .continuous))
+                            .background { Self.backdrop(item, data: source.data) }
+                            .clipShape(item.shape == .lockCircular ? AnyShape(Circle())
+                                       : AnyShape(RoundedRectangle(cornerRadius: item.shape.isLockScreen ? 12 : 22,
+                                                                   style: .continuous)))
                             .environment(\.colorScheme, item.ink.usesColor ? colorSchemeForFullColor : .dark)
                         Text(verbatim: "\(item.kind.rawValue) · \(item.shape.rawValue) · \(item.ink.rawValue)")
                             .font(.caption2)
@@ -108,6 +110,19 @@ struct WidgetGalleryView: View {
     }
 
     @Environment(\.colorScheme) private var colorSchemeForFullColor
+
+    /// Behind a face: the theme's ground in full colour. The monochrome inks are drawn for a dark wallpaper (the
+    /// gallery draws them in the dark appearance), so on a light page they get a dark stand-in for it, and the
+    /// circle a stand-in for the system's disc (`AccessoryWidgetBackground`); neither is part of the face.
+    @ViewBuilder static func backdrop(_ item: WidgetGalleryPage.Item, data: WidgetData?) -> some View {
+        if item.ink.usesColor {
+            FaceGround(data: data, ink: item.ink)
+        } else if item.shape == .lockCircular {
+            Color(white: 0.16).overlay { Circle().fill(Color.white.opacity(0.14)) }
+        } else {
+            Color(white: 0.16)
+        }
+    }
 
     /// The demo model's rule, categories and events, as the app would write and the extension read them.
     static func source(model: AppModel, theme: ColorTheme, now: Date) -> WidgetSource {

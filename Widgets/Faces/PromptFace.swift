@@ -15,9 +15,23 @@ struct PromptFace: View {
                 .font(.title2)
                 .accessibilityLabel(WidgetText.openDaybook)
         case .lockRectangular:
-            Text(WidgetText.openDaybook)
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // The detail under the headline where the text size leaves room for it; the headline alone otherwise,
+            // wrapping between its words.
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(WidgetText.openDaybook)
+                        .font(.headline)
+                    Text(WidgetText.promptDetail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(WidgetText.openDaybook)
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         case .small, .medium, .large:
             VStack(alignment: .leading, spacing: 4) {
                 Text(WidgetText.openDaybook)

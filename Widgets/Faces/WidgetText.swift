@@ -37,6 +37,24 @@ enum WidgetText {
         }
     }
 
+    /// The short form of `when`, where the full one is wider than the face: "13:00", "Teď", "Zítra 8:00".
+    static func whenShort(_ pick: NextEvent.Pick) -> String {
+        switch pick.reason {
+        case .laterToday: TimeText.time(pick.event.start)
+        case .inProgress: now
+        case .tomorrow: String(localized: "Zítra \(TimeText.time(pick.event.start))")
+        }
+    }
+
+    /// The shortest form, where even the short one does not fit: "13:00", "Teď", "Zítra".
+    static func whenShortest(_ pick: NextEvent.Pick) -> String {
+        pick.reason == .tomorrow ? tomorrow : whenShort(pick)
+    }
+
+    /// Above the circle's time: the next event is in progress, or tomorrow's.
+    static var now: String { String(localized: "Teď") }
+    static var tomorrow: String { String(localized: "Zítra") }
+
     /// The inline line above the clock: "14:00 Porada", "Teď: Porada", "Zítra 8:00 Porada".
     static func inline(_ pick: NextEvent.Pick) -> String {
         let title = EventWords.title(of: pick.event)
