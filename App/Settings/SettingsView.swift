@@ -1,7 +1,8 @@
 import DaybookCore
 import SwiftUI
 
-/// Settings: the appearance (system, light, dark), the colour theme and whether called-off meetings show.
+/// Settings: the appearance (system, light, dark), the colour theme, whether called-off meetings show, and
+/// Daybook's own alerts.
 /// The Mac shows it in its Settings window (app menu, Settings…, ⌘,); iPhone pushes it in the calendars sheet,
 /// iPad opens it from the rail.
 struct SettingsView: View {
@@ -11,53 +12,66 @@ struct SettingsView: View {
     private var appearance = AppearanceChoice.system
 
     var body: some View {
-        Form {
-            Section {
-                Picker("Vzhled", selection: $appearance) {
-                    Text("Podle systému").tag(AppearanceChoice.system)
-                    Text("Světlý").tag(AppearanceChoice.light)
-                    Text("Tmavý").tag(AppearanceChoice.dark)
+        ScrollViewReader { proxy in
+            Form {
+                Section {
+                    Picker("Vzhled", selection: $appearance) {
+                        Text("Podle systému").tag(AppearanceChoice.system)
+                        Text("Světlý").tag(AppearanceChoice.light)
+                        Text("Tmavý").tag(AppearanceChoice.dark)
+                    }
+                    .listRowBackground(Theme.ground)
                 }
-                .listRowBackground(Theme.ground)
-            }
-            Section {
-                Picker("Barevné schéma", selection: $theme) {
-                    ForEach(ColorTheme.allCases) { theme in
-                        ThemeRow(theme: theme).tag(theme)
+                Section {
+                    Picker("Barevné schéma", selection: $theme) {
+                        ForEach(ColorTheme.allCases) { theme in
+                            ThemeRow(theme: theme).tag(theme)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                    .listRowBackground(Theme.ground)
+                } header: {
+                    Text("Barevné schéma")
+                } footer: {
+                    Text("Kalendáře si nechávají své barvy. Na každém pozadí se upraví jen jejich jas, aby čáry zůstaly čitelné.")
+                }
+                Section {
+                    Toggle("Nezobrazovat zrušené schůzky", isOn: Bindable(model).hidesCanceled)
+                        .listRowBackground(Theme.ground)
+                } footer: {
+                    Text("Schůzky, které organizátor zrušil, i ty, jejichž název začíná „Zrušeno:“ nebo „Canceled:“.")
+                }
+                if let alerts = model.alertSettings {
+                    AlertSettingsSection(alerts: alerts)
+                }
+                Section {
+                    LabeledContent("Verze") {
+                        Text(verbatim: AppVersion.text(info: Bundle.main.infoDictionary ?? [:]))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.secondaryInk)
+                            .textSelection(.enabled)
+                    }
+                    .listRowBackground(Theme.ground)
+                } footer: {
+                    // From the Info.plist, as the Mac's About panel shows it; a name and a year, not localised.
+                    let copyright = AppVersion.copyright(info: Bundle.main.infoDictionary ?? [:])
+                    if !copyright.isEmpty {
+                        Text(verbatim: copyright)
+                            .foregroundStyle(Theme.secondaryInk)
                     }
                 }
-                .pickerStyle(.inline)
-                .labelsHidden()
-                .listRowBackground(Theme.ground)
-            } header: {
-                Text("Barevné schéma")
-            } footer: {
-                Text("Kalendáře si nechávají své barvy. Na každém pozadí se upraví jen jejich jas, aby čáry zůstaly čitelné.")
             }
-            Section {
-                Toggle("Nezobrazovat zrušené schůzky", isOn: Bindable(model).hidesCanceled)
-                    .listRowBackground(Theme.ground)
-            } footer: {
-                Text("Schůzky, které organizátor zrušil, i ty, jejichž název začíná „Zrušeno:“ nebo „Canceled:“.")
+            .formStyle(.grouped)
+            #if DEBUG
+            // -demo-settings-alerts: opened on the alerts section, for captures.
+            .task {
+                guard model.stagedScreens.contains("settings-alerts") else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                proxy.scrollTo(AlertSettingsSection.id, anchor: .top)
             }
-            Section {
-                LabeledContent("Verze") {
-                    Text(verbatim: AppVersion.text(info: Bundle.main.infoDictionary ?? [:]))
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.secondaryInk)
-                        .textSelection(.enabled)
-                }
-                .listRowBackground(Theme.ground)
-            } footer: {
-                // From the Info.plist, as the Mac's About panel shows it; a name and a year, not localised.
-                let copyright = AppVersion.copyright(info: Bundle.main.infoDictionary ?? [:])
-                if !copyright.isEmpty {
-                    Text(verbatim: copyright)
-                        .foregroundStyle(Theme.secondaryInk)
-                }
-            }
+            #endif
         }
-        .formStyle(.grouped)
         // @AppStorage has stored the new value by the time these run; the widgets get it in the snapshot.
         .onChange(of: theme) { model.colorThemeChanged() }
         .onChange(of: appearance) { model.appearanceChanged() }

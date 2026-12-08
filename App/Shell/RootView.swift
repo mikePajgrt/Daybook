@@ -150,7 +150,7 @@ struct RootView: View {
                     if !model.stagedScreens.contains("calendars") { calendarsDetent = .large }
                     showsCalendars = true
                 }
-                if model.stagedScreens.contains("settings") {
+                if model.stagedScreens.contains("settings") || model.stagedScreens.contains("settings-alerts") {
                     calendarsDetent = .large
                     showsCalendars = true
                     showsSettings = true
@@ -286,7 +286,7 @@ struct RootView: View {
             #endif
             #if DEBUG
             .task {
-                if model.stagedScreens.contains("settings") {
+                if model.stagedScreens.contains("settings") || model.stagedScreens.contains("settings-alerts") {
                     #if os(iOS)
                     showsSettings = true
                     #else
