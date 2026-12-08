@@ -1,0 +1,60 @@
+import DaybookCore
+import Foundation
+
+/// The widgets' own words. Czech source; English in `Widgets/Localizable.xcstrings` (Task 18).
+enum WidgetText {
+    static var nothingPlanned: String { String(localized: "Nic v plánu") }
+    static var openDaybook: String { String(localized: "Otevřete Daybook") }
+    /// Under the prompt where there is room.
+    static var promptDetail: String { String(localized: "Widget pak ukáže nejbližší události.") }
+    static var allDay: String { String(localized: "Celý den") }
+    /// The circle with no next event.
+    static let noTime = "–"
+
+    /// The count row: "Ještě 3 události" (plural forms from the catalog).
+    static func more(_ count: Int) -> String { String(localized: "Ještě \(count) událostí") }
+
+    /// When the next event is: "14:00–15:00" later today, "Teď, do 11:00" in progress, "Zítra 8:00".
+    static func when(_ pick: NextEvent.Pick, calendar: Calendar) -> String {
+        let event = pick.event
+        switch pick.reason {
+        case .laterToday:
+            return TimeText.endsOnStartDay(event, calendar: calendar) ? TimeText.range(event.start, event.end)
+                : TimeText.span(event, calendar: calendar)
+        case .inProgress:
+            return String(localized: "Teď, do \(TimeText.time(event.end))")
+        case .tomorrow:
+            return String(localized: "Zítra \(TimeText.time(event.start))")
+        }
+    }
+
+    /// The inline line above the clock: "14:00 Porada", "Teď: Porada", "Zítra 8:00 Porada".
+    static func inline(_ pick: NextEvent.Pick) -> String {
+        let title = EventWords.title(of: pick.event)
+        switch pick.reason {
+        case .laterToday: return "\(TimeText.time(pick.event.start)) \(title)"
+        case .inProgress: return String(localized: "Teď: \(title)")
+        case .tomorrow: return String(localized: "Zítra \(TimeText.time(pick.event.start)) \(title)")
+        }
+    }
+
+    /// VoiceOver for the next event: the app's sentence, after "Probíhá" or "Zítra" when it is not later today.
+    static func spoken(_ pick: NextEvent.Pick, data: WidgetData, calendar: Calendar) -> String {
+        let sentence = EventWords.spoken(pick.event, calendar: calendar,
+                                         calendarTitle: data.calendar(pick.event.calendarID)?.title,
+                                         category: data.category(for: pick.event))
+        switch pick.reason {
+        case .laterToday: return sentence
+        case .inProgress: return String(localized: "Probíhá, \(sentence)")
+        case .tomorrow: return String(localized: "Zítra, \(sentence)")
+        }
+    }
+
+    /// A day's heading: "Dnes", "Zítra", then "čtvrtek 19. 11.".
+    static func day(_ day: Date, now: Date, calendar: Calendar) -> String {
+        if calendar.isDate(day, inSameDayAs: now) { return String(localized: "Dnes") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),
+           calendar.isDate(day, inSameDayAs: tomorrow) { return String(localized: "Zítra") }
+        return day.formatted(.dateTime.weekday(.wide).day().month(.defaultDigits))
+    }
+}
