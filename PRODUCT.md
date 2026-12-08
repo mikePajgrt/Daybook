@@ -39,8 +39,9 @@ The month view never truncates. Every event planned for a day (within the enable
 - Calendars are distinguished by colour.
 - An event can be given one category (or none). Categories are Daybook's own data (EventKit has no such field), stored outside the event, synced between the user's devices through iCloud, invisible to other apps and other attendees. They work on read-only calendars too.
 - Widgets: on the iPhone and iPad lock screen the next event (rectangle, a line above the clock, a circle) and today's agenda; on the home screen of iPhone and iPad and on the Mac the next event (small) and the agenda (medium, large). They follow the app's visibility: switched-off calendars and categories, hidden categories and hidden called-off meetings never show in a widget. When a widget cannot tell what is hidden, or may not read the calendars, it shows nothing but a prompt to open Daybook. A widget has a fixed size, so its last row may say how many events did not fit.
+- Alerts: Daybook can send its own alerts at the times set on an event (not alerts by place), on iPhone, iPad and the Mac, switched on per device in Settings. They follow the app's visibility like the widgets: a hidden event never alerts, and when Daybook cannot tell what is hidden it cancels its alerts rather than guess. An alert says the title, the time and the place, never the calendar. Daybook plans them itself, so a change made on another device is picked up when Daybook next runs or the system wakes it (iOS only); the system Calendar's own alerts keep coming unless the user turns them off.
 - CloudKit sync requires a paid Apple Developer account.
-- Undecided: monetisation, localisation languages beyond Czech and English, iPad-specific layout scope, notifications beyond what the system already provides.
+- Undecided: monetisation, localisation languages beyond Czech and English, iPad-specific layout scope.
 
 ## Evidence on Hand
 

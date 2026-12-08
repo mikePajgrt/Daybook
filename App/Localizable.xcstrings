@@ -499,6 +499,26 @@
         }
       }
     },
+    "Daybook upozorňuje jen na události, které nejsou vypnuté ani skryté. Plánuje je sám, takže změnu události z jiného zařízení zachytí až při svém příštím spuštění nebo probuzení.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daybook alerts you only to events that are not switched off or hidden. It schedules them itself, so it notices a change made on another device only the next time it opens or wakes."
+          }
+        }
+      }
+    },
+    "Daybook upozorňuje jen na události, které nejsou vypnuté ani skryté. Plánuje je sám, takže změnu události z jiného zařízení zachytí, jen když běží.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daybook alerts you only to events that are not switched off or hidden. It schedules them itself, so it notices a change made on another device only while it is running."
+          }
+        }
+      }
+    },
     "Den": {
       "localizations": {
         "en": {
@@ -797,6 +817,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The calendar could not be created"
+          }
+        }
+      }
+    },
+    "Kalendář v systému posílá svá upozornění dál. Aby nechodila dvakrát, vypněte je v Nastavení systému, Oznámení, Kalendář.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system's Calendar still sends its own alerts. To avoid getting each one twice, turn them off in System Settings, Notifications, Calendar."
+          }
+        }
+      }
+    },
+    "Kalendář v systému posílá svá upozornění dál. Aby nechodila dvakrát, vypněte je v Nastavení, Oznámení, Kalendář.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system's Calendar still sends its own alerts. To avoid getting each one twice, turn them off in Settings, Notifications, Calendar."
           }
         }
       }
@@ -1841,6 +1881,26 @@
         }
       }
     },
+    "Oznámení pro Daybook jsou vypnutá. Povolte je v Nastavení systému, Oznámení, Daybook.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications for Daybook are off. Turn them on in System Settings, Notifications, Daybook."
+          }
+        }
+      }
+    },
+    "Oznámení pro Daybook jsou vypnutá. Povolte je v Nastavení.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications for Daybook are off. Turn them on in Settings."
+          }
+        }
+      }
+    },
     "Podle systému": {
       "localizations": {
         "en": {
@@ -2627,6 +2687,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alert"
+          }
+        }
+      }
+    },
+    "Upozornění Daybooku": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daybook Alerts"
+          }
+        }
+      }
+    },
+    "Upozornění na událost": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Event alert"
           }
         }
       }
