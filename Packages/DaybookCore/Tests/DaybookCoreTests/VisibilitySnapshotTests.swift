@@ -50,4 +50,91 @@ fileprivate typealias Category = DaybookCore.Category
         let key = EventKey(externalID: "weekly", occurrenceStart: Self.occurrence)
         #expect(decoded.assignments.occurrenceCategoryIDs(of: key) == [Self.health.id])
     }
+
+    static var snapshot: VisibilitySnapshot {
+        VisibilitySnapshot(rule: rule, categories: [children, health], theme: .boss)
+    }
+
+    static func folder() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "VisibilitySnapshotTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    @Test func theSnapshotRoundTrips() throws {
+        let reading = VisibilitySnapshot.reading(try Self.snapshot.encoded())
+        #expect(reading == .valid(Self.snapshot))
+        #expect(reading.snapshot?.rule == Self.rule)
+        #expect(reading.snapshot?.theme == .boss)
+        #expect(reading.snapshot?.categories.first?.color == Self.children.color)
+        #expect(reading.snapshot?.categories.first?.overridesCalendarColor == true)
+    }
+
+    @Test func theSnapshotCarriesItsVersion() throws {
+        let object = try Self.json(try Self.snapshot.encoded())
+        #expect(object["version"] as? Int == VisibilitySnapshot.currentVersion)
+        #expect(Set(object.keys) == ["version", "rule", "categories", "theme"])
+    }
+
+    @Test func theSameSnapshotGivesTheSameBytes() throws {
+        #expect(try Self.snapshot.encoded() == Self.snapshot.encoded())
+    }
+
+    @Test func nothingReadIsMissing() {
+        #expect(VisibilitySnapshot.reading(nil) == .unknown(.missing))
+        #expect(VisibilitySnapshot.reading(nil).snapshot == nil)
+    }
+
+    @Test func corruptDataIsUnreadable() {
+        #expect(VisibilitySnapshot.reading(Data("{\"version\": 1, \"rule\": ".utf8)) == .unknown(.unreadable))
+        #expect(VisibilitySnapshot.reading(Data()) == .unknown(.unreadable))
+        #expect(VisibilitySnapshot.reading(Data("{}".utf8)) == .unknown(.unreadable))
+    }
+
+    @Test func aMissingRuleIsUnreadableNotEmpty() throws {
+        var object = try Self.json(try Self.snapshot.encoded())
+        object["rule"] = nil
+        #expect(VisibilitySnapshot.reading(try JSONSerialization.data(withJSONObject: object)) == .unknown(.unreadable))
+    }
+
+    @Test func anotherVersionIsUnsupported() throws {
+        var object = try Self.json(try Self.snapshot.encoded())
+        object["version"] = 2
+        #expect(VisibilitySnapshot.reading(try JSONSerialization.data(withJSONObject: object))
+                == .unknown(.unsupportedVersion(2)))
+    }
+
+    @Test func anUnknownThemeReadsAsTheDefault() throws {
+        var object = try Self.json(try Self.snapshot.encoded())
+        object["theme"] = "aurora"
+        let reading = VisibilitySnapshot.reading(try JSONSerialization.data(withJSONObject: object))
+        #expect(reading.snapshot?.theme == ColorTheme.default)
+        #expect(reading.snapshot?.rule == Self.rule)
+    }
+
+    @Test func theFileWritesAndReads() throws {
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = VisibilitySnapshotFile(directory: folder)
+        #expect(file.url.lastPathComponent == "visibility.json")
+        #expect(file.read() == .unknown(.missing))
+        try file.write(Self.snapshot)
+        #expect(file.read() == .valid(Self.snapshot))
+        let other = VisibilitySnapshot(rule: Self.rule, categories: [], theme: .kiss)
+        try file.write(other)
+        #expect(file.read() == .valid(other))
+    }
+
+    @Test func aDamagedFileReadsAsUnknown() throws {
+        let folder = try Self.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = VisibilitySnapshotFile(directory: folder)
+        try Data("not json".utf8).write(to: file.url)
+        #expect(file.read() == .unknown(.unreadable))
+    }
+
+    @Test func aMissingFolderReadsAsMissing() {
+        let file = VisibilitySnapshotFile(directory: URL(filePath: "/nonexistent-\(UUID().uuidString)"))
+        #expect(file.read() == .unknown(.missing))
+    }
 }
