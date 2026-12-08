@@ -167,6 +167,11 @@ targets:
       - path: App/System/CategoryContainer.swift
       - path: App/System/AppGroup.swift
       - path: App/System/VisibilitySnapshotWriter.swift
+      - path: Widgets/Extension/DaybookProvider.swift
+      - path: Widgets/Extension/WidgetSample.swift
+      - path: Widgets/Extension/WidgetEventSource.swift
+      - path: Widgets/Extension/WidgetDiagnostics.swift
+      - path: App/System/EventKitEvents.swift
     dependencies:
       - package: DaybookCore
     settings:

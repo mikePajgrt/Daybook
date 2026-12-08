@@ -1,33 +1,47 @@
 import DaybookCore
-import EventKit
+import Foundation
 import WidgetKit
 
-/// First version (Task 1): reads the snapshot and counts today's events, so Task 2 can see in the log that the
-/// extension opens the App Group and reads EventKit. Replaced in Task 9.
+/// One instant of a widget: what it may draw from then on.
 struct DaybookEntry: TimelineEntry {
     let date: Date
+    let source: WidgetSource
+    /// The redacted placeholder (sample content drawn as grey bars).
+    var isPlaceholder = false
 }
 
+/// Both widget kinds use this provider: it reads once per timeline and makes an entry for every instant the
+/// content may change (spec 5.4).
 struct DaybookProvider: TimelineProvider {
-    func placeholder(in context: Context) -> DaybookEntry { DaybookEntry(date: Date()) }
+    func placeholder(in context: Context) -> DaybookEntry {
+        DaybookEntry(date: Date(), source: WidgetSample.source(now: Date(), calendar: .current), isPlaceholder: true)
+    }
 
+    /// The gallery (`isPreview`) shows the made-up sample; an added widget shows the real state.
     func getSnapshot(in context: Context, completion: @escaping (DaybookEntry) -> Void) {
-        completion(DaybookEntry(date: Date()))
+        let now = Date()
+        let source = context.isPreview ? WidgetSample.source(now: now, calendar: .current)
+            : WidgetEventSource.load(now: now, calendar: .current)
+        completion(DaybookEntry(date: now, source: source))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<DaybookEntry>) -> Void) {
-        let container = AppGroup.containerURL()
-        let reading = container.map { VisibilitySnapshotFile(directory: $0).read() } ?? .unknown(.missing)
-        let status = EKEventStore.authorizationStatus(for: .event)
-        var read = 0
-        if status == .fullAccess {
-            let store = EKEventStore()
-            let start = Calendar.current.startOfDay(for: Date())
-            let end = start.addingTimeInterval(7 * 86_400)
-            read = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil)).count
-        }
-        WidgetDiagnostics.record(reading: reading, container: container, access: status, read: read,
-                                 visible: reading.snapshot == nil ? 0 : read)
-        completion(Timeline(entries: [DaybookEntry(date: Date())], policy: .after(Date().addingTimeInterval(3600))))
+        let now = Date()
+        let calendar = Calendar.current
+        let source = WidgetEventSource.load(now: now, calendar: calendar)
+        let entries = Self.entryDates(source: source, now: now, calendar: calendar)
+            .map { DaybookEntry(date: $0, source: source) }
+        completion(Timeline(entries: entries, policy: .after(Self.reloadDate(source: source, now: now, calendar: calendar))))
+    }
+
+    /// A prompt has one entry; data has one at every instant its content may change (`WidgetTimeline`).
+    static func entryDates(source: WidgetSource, now: Date, calendar: Calendar) -> [Date] {
+        source.data?.entryDates(at: now, calendar: calendar) ?? [now]
+    }
+
+    /// Data: the next midnight. A prompt: in an hour, in case a snapshot arrived without the app reloading
+    /// the widgets (an unsigned build, an app killed right after writing).
+    static func reloadDate(source: WidgetSource, now: Date, calendar: Calendar) -> Date {
+        source.data == nil ? now.addingTimeInterval(3600) : WidgetTimeline.nextMidnight(after: now, calendar: calendar)
     }
 }
