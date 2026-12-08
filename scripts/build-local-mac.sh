@@ -3,6 +3,7 @@
 # ad-hoc signature, no iCloud (categories stay on this Mac). Run from the repo root.
 # Version from project.yml; build number and commit as for scripts/release.sh (date-time build number,
 # short hash, "-dirty" for a modified tree), shown in Settings and the About panel.
+# The widget extension gets the same unsigned entitlements and no App Group, so its widgets show only the prompt.
 BUILD_NUMBER=$(scripts/build-number.sh) || exit 1
 COMMIT=$(git rev-parse --short HEAD)
 [ -z "$(git status --porcelain)" ] || COMMIT="$COMMIT-dirty"

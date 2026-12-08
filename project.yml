@@ -135,6 +135,13 @@ targets:
       - path: App/Categories/CategorySymbolsView.swift
     dependencies:
       - package: DaybookCore
+    postBuildScripts:
+      - name: Stamp build number
+        script: '"$SRCROOT/scripts/stamp-build-number.sh" --share'
+        # Input only, as in the app; writes $(OBJROOT)/DaybookBuildNumber.txt for the app's phase.
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        basedOnDependencyAnalysis: false
     info:
       path: Widgets/Info.plist
       properties:

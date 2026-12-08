@@ -141,6 +141,16 @@ for platform in $PLATFORMS; do
         echo "archived $platform: $got"
         [ "$got" = "$VERSION ($BUILD_NUMBER, $COMMIT)" ] || { echo "error: the archive carries $got" >&2; exit 1; }
     fi
+    if [ "$platform" = iOS ]; then
+        WIDGETS="$ARCHIVE/Products/Applications/Daybook.app/PlugIns/DaybookWidgets.appex/Info.plist"
+    else
+        WIDGETS="$ARCHIVE/Products/Applications/Daybook.app/Contents/PlugIns/DaybookWidgets.appex/Contents/Info.plist"
+    fi
+    if [ "$DRY_RUN" = 0 ]; then
+        widgets="$(plutil -extract CFBundleShortVersionString raw "$WIDGETS") ($(plutil -extract CFBundleVersion raw "$WIDGETS"))"
+        echo "archived $platform widgets: $widgets"
+        [ "$widgets" = "$VERSION ($BUILD_NUMBER)" ] || { echo "error: the widget extension carries $widgets" >&2; exit 1; }
+    fi
 
     DESTINATION=export
     [ "$UPLOAD" = 1 ] && DESTINATION=upload
