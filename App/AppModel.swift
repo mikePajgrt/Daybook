@@ -74,6 +74,8 @@ final class AppModel {
     private var categoryWatcher: Task<Void, Never>?
     /// Shares the visibility snapshot with the widgets; `nil` in demo mode and the unsigned build.
     private let snapshotWriter: VisibilitySnapshotWriter?
+    /// Reloads the widgets; `nil` in demo mode, like the writer.
+    private let widgetRefresher: WidgetRefreshing?
     private var clockObservers: [NSObjectProtocol] = []
     private var minuteTicker: Task<Void, Never>?
 
@@ -144,9 +146,11 @@ final class AppModel {
 
     init(store: CalendarStore, categoryStore: CategoryStore, defaults: UserDefaults = .standard,
          calendar: Calendar = .current, now: Date = Date(), clockIsFixed: Bool = false,
-         stagedScreens: Set<String> = [], snapshotWriter: VisibilitySnapshotWriter? = nil) {
+         stagedScreens: Set<String> = [], snapshotWriter: VisibilitySnapshotWriter? = nil,
+         widgetRefresher: WidgetRefreshing? = nil) {
         self.stagedScreens = stagedScreens
         self.snapshotWriter = snapshotWriter
+        self.widgetRefresher = widgetRefresher
         self.store = store
         self.defaults = defaults
         self.calendar = calendar
@@ -191,6 +195,8 @@ final class AppModel {
             for await _ in changes {
                 self?.reload()
                 self?.search.databaseChanged()
+                // The widgets read EventKit themselves: they draw the changed events.
+                self?.widgetRefresher?.reloadAll()
             }
         }
     }
@@ -234,10 +240,13 @@ final class AppModel {
     /// the file is left as it is (spec 4.3).
     func publishSnapshot() {
         guard let snapshotWriter else { return }
-        snapshotWriter.apply(categoryModel.readVerdict) {
+        let changed = snapshotWriter.apply(categoryModel.readVerdict) {
             VisibilitySnapshot(rule: visibilityRule, categories: categoryModel.categories, theme: colorTheme,
                                appearance: appearance)
         }
+        // Written or deleted: the widgets draw from the new state. "Undecided" and an unchanged snapshot changed
+        // nothing and reload nothing.
+        if changed { widgetRefresher?.reloadAll() }
     }
 
     /// The colour theme changed in Settings.
@@ -249,6 +258,8 @@ final class AppModel {
     func requestAccess() async {
         access = await store.requestAccess()
         reload()
+        // Granted: the widgets can leave their prompt.
+        if access == .granted { widgetRefresher?.reloadAll() }
     }
 
     // MARK: - Loading

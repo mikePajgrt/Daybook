@@ -55,7 +55,8 @@ struct DaybookApp: App {
         //   -demo-widgets <page>     the widget faces instead of the calendar (lock, home, large, tinted,
         //                            tinted-large, prompt, redacted, redacted-home, redacted-large; see
         //                            WidgetGallery); -demo-widgets-appearance light|dark
-        // The demo never writes the visibility snapshot (no writer), so the user's widgets keep their state.
+        // The demo never writes the visibility snapshot (no writer) and never reloads the widgets (no refresher),
+        // so the user's widgets keep their state.
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-demo") {
             let time = (DemoStaging.value(after: "-demo-hour", in: arguments) ?? "10").split(separator: ":")
@@ -118,7 +119,8 @@ struct DaybookApp: App {
         }
         #endif
         _model = State(initialValue: AppModel(store: EventKitCalendarStore(), categoryStore: CategoryContainer.makeStore(),
-                                              calendar: calendar, snapshotWriter: VisibilitySnapshotWriter.appGroup()))
+                                              calendar: calendar, snapshotWriter: VisibilitySnapshotWriter.appGroup(),
+                                              widgetRefresher: WidgetRefresher()))
         demoColorScheme = nil
         demoWindowSize = nil
     }
