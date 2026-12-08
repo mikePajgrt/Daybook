@@ -8,12 +8,13 @@ import Foundation
 /// automated tests never call EventKit.
 enum EventKitEvents {
     /// `withAlerts` only for the alert planner: every other reader (the app's views, the widget extension) leaves
-    /// `EventInfo.alerts` empty and never touches the alarms beyond the editor's first one.
+    /// `EventInfo.alerts` empty and never touches the alarms beyond the editor's first one. The planner's read also
+    /// leaves out events without a stable identifier (`alertInfo(for:)`).
     static func read(_ interval: DateInterval, calendars: [EKCalendar], in store: EKEventStore,
                      withAlerts: Bool = false) -> [EventInfo] {
         let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: calendars)
         return store.events(matching: predicate)
-            .map { withAlerts ? alertInfo(for: $0) : info(for: $0) }
+            .compactMap { withAlerts ? alertInfo(for: $0) : info(for: $0) }
             .sorted { ($0.start, $0.title) < ($1.start, $1.title) }
     }
 
@@ -60,7 +61,14 @@ enum EventKitEvents {
     }
 
     static func externalID(of event: EKEvent) -> String {
-        event.calendarItemExternalIdentifier ?? event.eventIdentifier ?? ""
+        stableID(external: event.calendarItemExternalIdentifier, local: event.eventIdentifier) ?? ""
+    }
+
+    /// The identifier an event keeps from read to read: the calendar's external id, else EventKit's own; `nil` when
+    /// it has neither. `info(for:)` then makes one up for the views, which differs at every read.
+    static func stableID(external: String?, local: String?) -> String? {
+        let id = external ?? local ?? ""
+        return id.isEmpty ? nil : id
     }
 
     static func info(for event: EKEvent) -> EventInfo {
@@ -85,8 +93,12 @@ enum EventKitEvents {
                          status: status(of: event.status))
     }
 
-    /// `info(for:)` with every timed alert of the event (spec 6.1).
-    static func alertInfo(for event: EKEvent) -> EventInfo {
+    /// `info(for:)` with every timed alert of the event (spec 6.1); `nil` for an event without a stable identifier,
+    /// whose alert identifier would change at every plan and whose link a tap could not find.
+    static func alertInfo(for event: EKEvent) -> EventInfo? {
+        guard stableID(external: event.calendarItemExternalIdentifier, local: event.eventIdentifier) != nil else {
+            return nil
+        }
         var info = info(for: event)
         info.alerts = alerts(of: event)
         return info
