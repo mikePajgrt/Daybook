@@ -195,6 +195,9 @@ targets:
       - path: App/Shell/TimeText.swift
       - path: App/Shell/EventWords.swift
       - path: App/Categories/CategorySymbolsView.swift
+      # What an alert says and its request (docs/superpowers/plans/2026-12-08-m8-alerts.md, Task 7).
+      - path: App/Alerts/AlertText.swift
+      - path: App/Alerts/AlertRequest.swift
     dependencies:
       - package: DaybookCore
     settings:
