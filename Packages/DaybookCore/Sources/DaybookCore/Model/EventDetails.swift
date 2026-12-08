@@ -33,6 +33,23 @@ public struct AlertOffset: Hashable, Sendable, Codable {
     public static let presets: [AlertOffset] = [0, 5, 15, 30, 60, 1440].map(AlertOffset.init(minutesBefore:))
 }
 
+/// A time an event's own alert goes off (`EKAlarm`), as the calendar database keeps it (spec 6.1). Alerts by
+/// place (arriving, leaving) are not read: they have no time of their own.
+public enum EventAlert: Hashable, Sendable, Codable {
+    /// Seconds from the occurrence's start; negative before it, positive after it (EventKit's `relativeOffset`).
+    case relative(TimeInterval)
+    /// A fixed instant (EventKit's `absoluteDate`), the same for every occurrence of a series.
+    case absolute(Date)
+
+    /// When the alert goes off for an occurrence that starts at `start`.
+    public func fireDate(start: Date) -> Date {
+        switch self {
+        case .relative(let offset): start.addingTimeInterval(offset)
+        case .absolute(let date): date
+        }
+    }
+}
+
 public enum AttendeeStatus: String, Sendable, Codable, CaseIterable {
     case pending, accepted, declined, tentative, unknown
 }

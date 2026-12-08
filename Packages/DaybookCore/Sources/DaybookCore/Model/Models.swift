@@ -73,6 +73,10 @@ public struct EventInfo: Identifiable, Hashable, Sendable {
     public var attendees: [Attendee]
     /// The first alert; further alerts are not edited by Daybook.
     public var alert: AlertOffset?
+    /// Every timed alert of the event, for Daybook's own alerts (spec 6.1). Read only by the alert planner
+    /// (`CalendarStore.alertReader()`); empty in every other read, so the views, the editor and the widgets never
+    /// carry them. The editor edits `alert` only, and the store writes alarms only when `alert` changed.
+    public var alerts: [EventAlert]
     /// The event's time zone; `nil` for all-day and floating events.
     public var timeZoneID: String?
     /// False when the event's calendar is read-only.
@@ -87,7 +91,7 @@ public struct EventInfo: Identifiable, Hashable, Sendable {
     public init(key: EventKey, calendarID: String, title: String, start: Date, end: Date,
                 isAllDay: Bool, location: String? = nil, notes: String? = nil, url: URL? = nil,
                 recurrence: RecurrenceRule? = nil, attendees: [Attendee] = [], alert: AlertOffset? = nil,
-                timeZoneID: String? = nil, isEditable: Bool = true, status: EventStatus = .none) {
+                alerts: [EventAlert] = [], timeZoneID: String? = nil, isEditable: Bool = true, status: EventStatus = .none) {
         self.key = key
         self.calendarID = calendarID
         self.title = title
@@ -100,6 +104,7 @@ public struct EventInfo: Identifiable, Hashable, Sendable {
         self.recurrence = recurrence
         self.attendees = attendees
         self.alert = alert
+        self.alerts = alerts
         self.timeZoneID = timeZoneID
         self.isEditable = isEditable
         self.status = status
@@ -109,7 +114,7 @@ public struct EventInfo: Identifiable, Hashable, Sendable {
     public func with(key: EventKey) -> EventInfo {
         EventInfo(key: key, calendarID: calendarID, title: title, start: start, end: end, isAllDay: isAllDay,
                   location: location, notes: notes, url: url, recurrence: recurrence, attendees: attendees,
-                  alert: alert, timeZoneID: timeZoneID, isEditable: isEditable, status: status)
+                  alert: alert, alerts: alerts, timeZoneID: timeZoneID, isEditable: isEditable, status: status)
     }
 }
 

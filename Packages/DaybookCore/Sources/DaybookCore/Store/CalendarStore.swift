@@ -46,6 +46,9 @@ public protocol CalendarStore: AnyObject {
     /// in every calendar, sorted by start then title. Used to load and to search off the main thread.
     func reader() -> EventReader
 
+    /// As `reader()`, with each event's timed alerts in `EventInfo.alerts`. For the alert planner only.
+    func alertReader() -> EventReader
+
     /// Emits whenever calendars or events changed, including after the app's own writes.
     var changes: AsyncStream<Void> { get }
 
@@ -72,4 +75,9 @@ public protocol CalendarStore: AnyObject {
 
     /// Changes a calendar's colour.
     func setColor(_ color: RGBA, ofCalendar id: String) throws
+}
+
+public extension CalendarStore {
+    /// A store whose events already carry their alerts (the in-memory store) reads them as it reads anything.
+    func alertReader() -> EventReader { reader() }
 }
