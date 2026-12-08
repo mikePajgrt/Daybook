@@ -70,6 +70,17 @@ final class EventKitCalendarStore: CalendarStore {
         }
     }
 
+    /// `reader()` with the events' alerts, for the alert planner (`AlertScheduler`). Off the main thread too.
+    func alertReader() -> EventReader {
+        guard access == .granted else { return { _ in [] } }
+        let box = StoreBox(store: store)
+        return { interval in
+            let calendars = box.store.calendars(for: .event)
+            guard !calendars.isEmpty else { return [] }
+            return EventKitEvents.read(interval, calendars: calendars, in: box.store, withAlerts: true)
+        }
+    }
+
     // MARK: - Writing
 
     func sources() -> [SourceInfo] {

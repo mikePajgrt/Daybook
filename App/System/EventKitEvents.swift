@@ -7,10 +7,13 @@ import Foundation
 /// app (`EventKitCalendarStore`) and the widget extension, which reads but never writes. Not unit-tested:
 /// automated tests never call EventKit.
 enum EventKitEvents {
-    static func read(_ interval: DateInterval, calendars: [EKCalendar], in store: EKEventStore) -> [EventInfo] {
+    /// `withAlerts` only for the alert planner: every other reader (the app's views, the widget extension) leaves
+    /// `EventInfo.alerts` empty and never touches the alarms beyond the editor's first one.
+    static func read(_ interval: DateInterval, calendars: [EKCalendar], in store: EKEventStore,
+                     withAlerts: Bool = false) -> [EventInfo] {
         let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: calendars)
         return store.events(matching: predicate)
-            .map(Self.info(for:))
+            .map { withAlerts ? alertInfo(for: $0) : info(for: $0) }
             .sorted { ($0.start, $0.title) < ($1.start, $1.title) }
     }
 
@@ -80,6 +83,23 @@ enum EventKitEvents {
                          timeZoneID: event.isAllDay ? nil : event.timeZone?.identifier,
                          isEditable: event.calendar?.allowsContentModifications ?? false,
                          status: status(of: event.status))
+    }
+
+    /// `info(for:)` with every timed alert of the event (spec 6.1).
+    static func alertInfo(for event: EKEvent) -> EventInfo {
+        var info = info(for: event)
+        info.alerts = alerts(of: event)
+        return info
+    }
+
+    /// The event's alarms that have a time: a fixed date, or an offset from the start. An alarm by place
+    /// (arriving at or leaving a location) has no time of its own; the system keeps it, Daybook leaves it out.
+    static func alerts(of event: EKEvent) -> [EventAlert] {
+        (event.alarms ?? []).compactMap { alarm in
+            guard alarm.proximity == .none, alarm.structuredLocation == nil else { return nil }
+            if let date = alarm.absoluteDate { return .absolute(date) }
+            return .relative(alarm.relativeOffset)
+        }
     }
 
     static func status(of status: EKEventStatus) -> EventStatus {
