@@ -74,7 +74,7 @@ struct MediumAgendaFace: View {
         let agenda = data.today(at: now, calendar: calendar)
         let today = DaybookLink.day(of: now, calendar: calendar).url
         VStack(alignment: .leading, spacing: 4) {
-            Link(destination: today) {
+            FaceLink(destination: today) {
                 FaceDayHeading(day: now, now: now, calendar: calendar, ink: ink)
             }
             if agenda.isEmpty {
@@ -86,12 +86,12 @@ struct MediumAgendaFace: View {
                     let fit = agenda.fitting(n)
                     VStack(alignment: .leading, spacing: 3) {
                         ForEach(fit.rows) { event in
-                            Link(destination: DaybookLink.event(event.key).url) {
+                            FaceLink(destination: DaybookLink.event(event.key).url) {
                                 FaceRow(event: event, data: data, now: now, calendar: calendar, ink: ink)
                             }
                         }
                         if fit.hiddenCount > 0 {
-                            Link(destination: today) { FaceMoreRow(count: fit.hiddenCount, ink: ink) }
+                            FaceLink(destination: today) { FaceMoreRow(count: fit.hiddenCount, ink: ink) }
                         }
                     }
                 }
@@ -117,7 +117,7 @@ struct LargeAgendaFace: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(fit.days, id: \.day) { day in
                     VStack(alignment: .leading, spacing: 3) {
-                        Link(destination: DaybookLink.day(of: day.day, calendar: calendar).url) {
+                        FaceLink(destination: DaybookLink.day(of: day.day, calendar: calendar).url) {
                             FaceDayHeading(day: day.day, now: now, calendar: calendar, ink: ink)
                         }
                         if day.events.isEmpty {
@@ -126,14 +126,14 @@ struct LargeAgendaFace: View {
                                 .foregroundStyle(ink.secondary)
                         }
                         ForEach(day.events) { event in
-                            Link(destination: DaybookLink.event(event.key).url) {
+                            FaceLink(destination: DaybookLink.event(event.key).url) {
                                 FaceRow(event: event, data: data, now: now, calendar: calendar, ink: ink)
                             }
                         }
                     }
                 }
                 if fit.hiddenCount > 0, let first = Self.firstDayWithHidden(agenda, fit) {
-                    Link(destination: DaybookLink.day(of: first, calendar: calendar).url) {
+                    FaceLink(destination: DaybookLink.day(of: first, calendar: calendar).url) {
                         FaceMoreRow(count: fit.hiddenCount, ink: ink)
                     }
                 }

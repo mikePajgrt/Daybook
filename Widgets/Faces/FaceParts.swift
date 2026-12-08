@@ -113,6 +113,27 @@ struct FaceMoreRow: View {
     }
 }
 
+extension EnvironmentValues {
+    /// Mac render tests only: `ImageRenderer` cannot draw a `Link` (a platform control; it draws a placeholder),
+    /// so the faces draw the link's label alone there.
+    @Entry var faceLinksAsLabels = false
+}
+
+/// A row's or heading's own tap target in the medium and large faces: a `Link`, or its label alone in renders.
+struct FaceLink<Label: View>: View {
+    let destination: URL
+    @ViewBuilder let label: () -> Label
+    @Environment(\.faceLinksAsLabels) private var asLabels
+
+    var body: some View {
+        if asLabels {
+            label()
+        } else {
+            Link(destination: destination, label: label)
+        }
+    }
+}
+
 /// A day's heading in the agendas.
 struct FaceDayHeading: View {
     let day: Date

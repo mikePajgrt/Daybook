@@ -52,6 +52,8 @@ struct DaybookApp: App {
         //   -demo-load-delay <s>     events arrive that many seconds late, as real calendars can
         //   -demo-hour <h[:mm]>      the demo clock at that time of the 17th (10:00 otherwise);
         //                            week and day open an hour before it
+        //   -demo-widgets <page>     the widget faces instead of the calendar (lock, home, large, tinted,
+        //                            tinted-large, prompt; see WidgetGallery); -demo-widgets-appearance light|dark
         // The demo never writes the visibility snapshot (no writer), so the user's widgets keep their state.
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-demo") {
@@ -140,14 +142,24 @@ struct DaybookApp: App {
     }
 
     private var content: some View {
-        RootView()
-            .environment(model)
-            .environment(model.categoryModel)
-            .modifier(ThemedRoot(forcedScheme: demoColorScheme))
-            #if DEBUG && os(macOS)
-            .background { if let demoWindowSize { DemoWindowFrame(size: demoWindowSize) } }
+        Group {
+            #if DEBUG
+            if let page = WidgetGalleryPage.requested() {
+                WidgetGalleryView(page: page)
+            } else {
+                RootView()
+            }
+            #else
+            RootView()
             #endif
-            .task { model.start() }
+        }
+        .environment(model)
+        .environment(model.categoryModel)
+        .modifier(ThemedRoot(forcedScheme: demoColorScheme))
+        #if DEBUG && os(macOS)
+        .background { if let demoWindowSize { DemoWindowFrame(size: demoWindowSize) } }
+        #endif
+        .task { model.start() }
     }
 }
 
