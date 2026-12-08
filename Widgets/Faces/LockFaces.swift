@@ -58,36 +58,25 @@ struct LockNextFace: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// One line when even two do not fit: the short time and the whole title; else the time and as many of the
-    /// title's whole words as fit, ending in "…"; the whole title alone when not even its first word fits beside the
-    /// time (the circle and the line above the clock carry the time); else the time and the title's start.
+    /// One line when even two do not fit, and the time comes first (`WidgetText.lockLines`): the short time and
+    /// the whole title; else the time and as many of the title's whole words as fit, ending in "…"; else the time
+    /// alone ("13:00", "Teď", "Zítra 8:00", then "Zítra"). The title is never drawn without its time; VoiceOver
+    /// still reads both whole.
     private func line(_ pick: NextEvent.Pick) -> some View {
-        let title = WidgetText.title(of: pick.event)
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) {
-                lineTime(pick)
-                Text(title).fixedSize()
-            }
-            ForEach(WidgetText.wordPrefixes(of: title), id: \.self) { prefix in
+        ViewThatFits(in: .horizontal) {
+            ForEach(WidgetText.lockLines(pick), id: \.self) { form in
                 HStack(spacing: 4) {
-                    lineTime(pick)
-                    Text(prefix).fixedSize()
+                    Text(form.time)
+                        .font(.headline)
+                        .monospacedDigit()
+                        .widgetAccentable()
+                        .fixedSize()
+                    if let title = form.title {
+                        Text(title).fixedSize()
+                    }
                 }
             }
-            Text(title).fixedSize()
-            HStack(spacing: 4) {
-                lineTime(pick)
-                Text(title).lineLimit(1)
-            }
         }
-    }
-
-    private func lineTime(_ pick: NextEvent.Pick) -> some View {
-        Text(WidgetText.whenShort(pick))
-            .font(.headline)
-            .monospacedDigit()
-            .widgetAccentable()
-            .fixedSize()
     }
 }
 

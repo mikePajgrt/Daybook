@@ -72,6 +72,30 @@ enum WidgetText {
         return (1...longest).reversed().map { words.prefix($0).joined(separator: " ") + "…" }
     }
 
+    /// One form of the lock rectangle's last line: a time, and beside it the title or part of it (`nil`: the time
+    /// alone).
+    struct LockLine: Hashable {
+        let time: String
+        let title: String?
+    }
+
+    /// The lock rectangle's one-line forms, fullest first; a face draws the first that fits. The time always
+    /// leads: with the whole title, then with as many of its whole words as fit ("…", from `wordPrefixes`, so
+    /// bounded like them), then alone, in `time` and then in `shortestTime` when that is shorter. The title is
+    /// never shown without the time.
+    static func lockLines(title: String, time: String, shortestTime: String) -> [LockLine] {
+        var lines = [LockLine(time: time, title: title)]
+        lines += wordPrefixes(of: title).map { LockLine(time: time, title: $0) }
+        lines.append(LockLine(time: time, title: nil))
+        if shortestTime != time { lines.append(LockLine(time: shortestTime, title: nil)) }
+        return lines
+    }
+
+    /// `lockLines` for the next event: the short time ("13:00", "Teď", "Zítra 8:00"), then the shortest ("Zítra").
+    static func lockLines(_ pick: NextEvent.Pick) -> [LockLine] {
+        lockLines(title: title(of: pick.event), time: whenShort(pick), shortestTime: whenShortest(pick))
+    }
+
     /// `text` as a face lays it out: its `head` of `shownCharacters`, then "…" when that is not all of it.
     static func shown(_ text: String) -> String {
         let (head, next, _) = Self.head(of: text, characters: shownCharacters)

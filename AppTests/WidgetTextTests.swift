@@ -69,6 +69,39 @@ import Testing
         }
     }
 
+    /// The lock rectangle's one line keeps the time: the whole title beside it, then whole words, then the time
+    /// alone. The title alone is never offered.
+    @Test func theLockLinePutsTheTimeFirst() {
+        typealias Line = WidgetText.LockLine
+        #expect(WidgetText.lockLines(title: "Návrh API pro klienta", time: "13:00", shortestTime: "13:00") == [
+            Line(time: "13:00", title: "Návrh API pro klienta"),
+            Line(time: "13:00", title: "Návrh API pro…"),
+            Line(time: "13:00", title: "Návrh API…"),
+            Line(time: "13:00", title: "Návrh…"),
+            Line(time: "13:00", title: nil),
+        ])
+        #expect(WidgetText.lockLines(title: "Návrh", time: "Teď", shortestTime: "Teď") == [
+            Line(time: "Teď", title: "Návrh"),
+            Line(time: "Teď", title: nil),
+        ])
+        // Tomorrow: with its time where it fits, then "Zítra" alone.
+        #expect(WidgetText.lockLines(title: "Návrh API", time: "Zítra 8:00", shortestTime: "Zítra") == [
+            Line(time: "Zítra 8:00", title: "Návrh API"),
+            Line(time: "Zítra 8:00", title: "Návrh…"),
+            Line(time: "Zítra 8:00", title: nil),
+            Line(time: "Zítra", title: nil),
+        ])
+    }
+
+    @Test func theLockLineStaysBoundedForAHugeTitle() {
+        let title = WidgetText.shown(Array(repeating: "slovo", count: 50_000).joined(separator: " "))
+        let lines = WidgetText.lockLines(title: title, time: "13:00", shortestTime: "13:00")
+        #expect(lines.allSatisfy { $0.time == "13:00" })
+        #expect(lines.count <= WidgetText.titlePrefixLimit + 3)
+        #expect(lines.dropFirst().allSatisfy { ($0.title?.count ?? 0) <= WidgetText.titlePrefixCharacters + 1 })
+        #expect(lines.last == WidgetText.LockLine(time: "13:00", title: nil))
+    }
+
     @Test func decomposedAccentsAndEmojiSequencesPassUnchanged() {
         let nfd = "Příští událost".decomposedStringWithCanonicalMapping
         #expect(nfd.unicodeScalars.count > nfd.count)
