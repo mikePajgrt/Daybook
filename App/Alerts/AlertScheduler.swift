@@ -132,3 +132,9 @@ final class AlertScheduler: AlertScheduling {
         }
     }
 }
+
+/// Stands in for the DEBUG probe of Task 14 (docs/superpowers/plans/2026-12-08-m8-alerts.md), which replaces it.
+enum AlertProbe {
+    static let isProvisional = false
+    static let logsRequests = false
+}

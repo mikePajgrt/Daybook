@@ -61,8 +61,10 @@ struct DaybookApp: App {
         //   -demo-widgets <page>     the widget faces instead of the calendar (lock, home, large, tinted,
         //                            tinted-large, prompt, redacted, redacted-home, redacted-large; see
         //                            WidgetGallery); -demo-widgets-appearance light|dark
-        // The demo never writes the visibility snapshot (no writer) and never reloads the widgets (no refresher),
-        // so the user's widgets keep their state.
+        //   -demo-alerts <on|off|refused|blocked>  the alerts' switch and permission in Settings (staged, never the system)
+        //   -demo-settings-alerts    the settings open on the alerts section
+        // The demo never writes the visibility snapshot (no writer), never reloads the widgets (no refresher) and
+        // never plans or cancels alerts (no scheduler), so the user's widgets and alerts keep their state.
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-demo") {
             let time = (DemoStaging.value(after: "-demo-hour", in: arguments) ?? "10").split(separator: ":")
@@ -109,8 +111,18 @@ struct DaybookApp: App {
             if arguments.contains("-demo-hidden") || arguments.contains("-demo-hidden-revealed") {
                 try? categoryStore.setHidden(true, ofCategory: DemoData.childrenCategoryID)
             }
+            // -demo-alerts on|off|refused|blocked: the settings' states on a staged centre (no scheduler, no system).
+            let alertStage = DemoStaging.value(after: "-demo-alerts", in: arguments) ?? "off"
+            defaults.set(alertStage == "on" || alertStage == "blocked", forKey: AlertSettingsModel.enabledKey)
+            let stagedPermission: AlertPermission = switch alertStage {
+            case "on": .allowed
+            case "refused", "blocked": .refused
+            default: .notAsked
+            }
+            let alertSettings = AlertSettingsModel(center: StagedAlertCenter(permission: stagedPermission),
+                                                   defaults: defaults)
             let model = AppModel(store: store, categoryStore: categoryStore, defaults: defaults, calendar: calendar,
-                                 now: now, clockIsFixed: true, stagedScreens: staged)
+                                 now: now, clockIsFixed: true, stagedScreens: staged, alertSettings: alertSettings)
             if arguments.contains("-demo-hidden-revealed") { model.demoRevealHiddenCategories() }
             if let delay = DemoStaging.value(after: "-demo-load-delay", in: arguments).flatMap(Double.init) {
                 model.demoLoadDelay = .milliseconds(Int(delay * 1000))
@@ -125,9 +137,17 @@ struct DaybookApp: App {
             return
         }
         #endif
-        _model = State(initialValue: AppModel(store: EventKitCalendarStore(), categoryStore: CategoryContainer.makeStore(),
-                                              calendar: calendar, snapshotWriter: VisibilitySnapshotWriter.appGroup(),
-                                              widgetRefresher: WidgetRefresher()))
+        // Daybook's own alerts (docs/superpowers/plans/2026-12-08-m8-alerts.md). Only here: the demo gets a staged
+        // centre and no scheduler, so it never plans, cancels or asks anything of the system.
+        let alertCenter = SystemAlertCenter(provisional: AlertProbe.isProvisional)
+        let alertScheduler = AlertScheduler(center: alertCenter, background: nil)
+        alertScheduler.logsRequests = AlertProbe.logsRequests
+        let model = AppModel(store: EventKitCalendarStore(), categoryStore: CategoryContainer.makeStore(),
+                             calendar: calendar, snapshotWriter: VisibilitySnapshotWriter.appGroup(),
+                             widgetRefresher: WidgetRefresher(),
+                             alertSettings: AlertSettingsModel(center: alertCenter, defaults: .standard),
+                             alertScheduler: alertScheduler)
+        _model = State(initialValue: model)
         demoColorScheme = nil
         demoWindowSize = nil
         #if DEBUG

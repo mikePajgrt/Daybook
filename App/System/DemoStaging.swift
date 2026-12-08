@@ -42,13 +42,14 @@ import Foundation
 ///   -demo-settings           the settings: iPhone in the calendars sheet, iPad from the rail, Mac its window
 ///   -demo-link <url>         that link opened at launch through `AppModel.open(url:)`, the path of `onOpenURL`,
 ///                            so a widget's tap is checked without the system's "Open in Daybook?" question
+///   -demo-settings-alerts    the settings scrolled to the alerts section (Task 13)
 enum DemoStaging {
     static let names = ["detail", "detail-readonly", "delete", "editor-new", "editor-edit",
                         "new-calendar", "calendar-color", "categories", "category-editor", "category-delete",
                         "editor-categories", "detail-categories", "search", "search-empty", "search-none",
                         "scrolled", "rail-collapsed", "scrolled-end", "editor-allday", "occurrence-categories",
                         "detail-attendees", "delete-single", "discard", "invite", "save-failure",
-                        "category-error", "search-hidden", "search-past", "settings"]
+                        "category-error", "search-hidden", "search-past", "settings", "settings-alerts"]
 
     /// The value after `flag` among the launch arguments, e.g. `-demo-search-query retro`.
     static func value(after flag: String, in arguments: [String] = ProcessInfo.processInfo.arguments) -> String? {

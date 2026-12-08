@@ -76,6 +76,12 @@ final class AppModel {
     private let snapshotWriter: VisibilitySnapshotWriter?
     /// Reloads the widgets; `nil` in demo mode, like the writer.
     private let widgetRefresher: WidgetRefreshing?
+    /// Daybook's own alerts: the switch (`nil` in the app tests' models), and the scheduler (`nil` in demo mode, so the
+    /// demo never plans or cancels anything).
+    let alertSettings: AlertSettingsModel?
+    private let alertScheduler: AlertScheduling?
+    /// A tapped alert's link that came before `start()` (a cold launch); opened at its end.
+    private var pendingURL: URL?
     private var clockObservers: [NSObjectProtocol] = []
     private var minuteTicker: Task<Void, Never>?
 
@@ -147,10 +153,13 @@ final class AppModel {
     init(store: CalendarStore, categoryStore: CategoryStore, defaults: UserDefaults = .standard,
          calendar: Calendar = .current, now: Date = Date(), clockIsFixed: Bool = false,
          stagedScreens: Set<String> = [], snapshotWriter: VisibilitySnapshotWriter? = nil,
-         widgetRefresher: WidgetRefreshing? = nil) {
+         widgetRefresher: WidgetRefreshing? = nil, alertSettings: AlertSettingsModel? = nil,
+         alertScheduler: AlertScheduling? = nil) {
         self.stagedScreens = stagedScreens
         self.snapshotWriter = snapshotWriter
         self.widgetRefresher = widgetRefresher
+        self.alertSettings = alertSettings
+        self.alertScheduler = alertScheduler
         self.store = store
         self.defaults = defaults
         self.calendar = calendar
@@ -170,6 +179,7 @@ final class AppModel {
         categoryModel.onChange = { [weak self] in self?.filterChanged() }
         categoryModel.onNotice = { [weak self] in self?.notice = $0 }
         watchCategories()
+        alertSettings?.onChange = { [weak self] in self?.replanAlerts() }
         publishSnapshot()
     }
 
@@ -188,6 +198,11 @@ final class AppModel {
     func start() {
         reload()
         didStart = true
+        replanAlerts()
+        if let pendingURL {
+            self.pendingURL = nil
+            open(url: pendingURL)
+        }
         watchClock()
         guard watcher == nil else { return }
         watcher = Task { [weak self] in
@@ -197,6 +212,8 @@ final class AppModel {
                 self?.search.databaseChanged()
                 // The widgets read EventKit themselves: they draw the changed events.
                 self?.widgetRefresher?.reloadAll()
+                // Daybook plans its alerts itself: a changed event changes them (spec 6.3).
+                self?.replanAlerts()
             }
         }
     }
@@ -239,6 +256,9 @@ final class AppModel {
     /// nothing rather than events the user hides. While that is undecided (the iCloud account status has not come)
     /// the file is left as it is (spec 4.3).
     func publishSnapshot() {
+        // The rule or the categories may have changed (a switch, a sync from iCloud, a settled verdict); a theme or an
+        // appearance changes nothing the alerts use, so an unchanged input is skipped (spec 6.3).
+        replanAlerts(force: false)
         guard let snapshotWriter else { return }
         let changed = snapshotWriter.apply(categoryModel.readVerdict) {
             VisibilitySnapshot(rule: visibilityRule, categories: categoryModel.categories, theme: colorTheme,
@@ -258,8 +278,38 @@ final class AppModel {
     func requestAccess() async {
         access = await store.requestAccess()
         reload()
+        replanAlerts()
         // Granted: the widgets can leave their prompt.
         if access == .granted { widgetRefresher?.reloadAll() }
+    }
+
+    // MARK: - Alerts
+
+    /// Hands the scheduler what a plan is made from (spec 6.2, 6.3). Never the bar's eye: `visibilityRule` cannot
+    /// carry it.
+    func replanAlerts(force: Bool = true) {
+        guard let alertScheduler else { return }
+        alertScheduler.replan(AlertInputs(enabled: alertSettings?.isOn ?? false, verdict: categoryModel.readVerdict,
+                                          calendarAccess: store.access, rule: visibilityRule,
+                                          read: store.alertReader(), calendar: calendar),
+                              force: force)
+    }
+
+    /// The system woke Daybook to plan (iOS, `BGAppRefreshTask`). The categories' verdict may wait for the iCloud
+    /// account (at most 10 seconds, spec 4.3); then plan and wait until it is done.
+    func refreshAlertsInBackground() async {
+        guard let alertScheduler else { return }
+        let deadline = ContinuousClock.now + .seconds(12)
+        while categoryModel.readVerdict == .undecided, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        replanAlerts()
+        await alertScheduler.settle()
+    }
+
+    /// A tapped alert: opens as a widget's link does (`open(url:)`), at once when the app runs, else after `start()`.
+    func openWhenReady(url: URL) {
+        if didStart { open(url: url) } else { pendingURL = url }
     }
 
     // MARK: - Loading
@@ -452,6 +502,8 @@ final class AppModel {
 
     func clockChanged() {
         guard fixedNow == nil else { return }
+        // Foreground, a new day, a clock or time-zone change: alert times may have moved (spec 6.3).
+        replanAlerts()
         advancePassage()
         let newToday = calendar.startOfDay(for: Date())
         guard newToday != today else { return }
