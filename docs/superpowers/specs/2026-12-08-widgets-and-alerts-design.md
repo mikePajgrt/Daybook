@@ -124,7 +124,7 @@ Příští událost se určuje takto, vždy jen z viditelných událostí s čas
 3. jinak první událost zítřka,
 4. jinak text „Nic v plánu“ (kulatý widget ukáže pomlčku).
 
-Agenda řadí události s časem, které ještě neskončily. Celodenní události přidá jen tehdy, když zbývají volné řádky.
+Agenda na zamykací obrazovce ukazuje jen dnešní události s časem, které ještě neskončily. Celodenní události ukáže jen tehdy, když žádná taková nezbývá (dnes žádná není, nebo už všechny skončily), a nikdy ne spolu s událostmi s časem. Když nejsou ani jedny, ukáže „Nic v plánu“.
 
 Zamykací obrazovka kreslí widgety jednobarevně, barvy kalendářů a kategorií se tam neuplatní.
 

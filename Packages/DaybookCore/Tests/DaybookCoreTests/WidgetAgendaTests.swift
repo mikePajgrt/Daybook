@@ -54,12 +54,42 @@ import Testing
         #expect(agenda.fitting(0) == AgendaFit(rows: [], hiddenCount: 5))
     }
 
-    @Test func theLockScreenShowsThreeRowsWithAllDayEventsOnlyInRowsLeft() {
+    // The lock screen: timed events first; all-day events only when no timed event of today is left to show.
+    // Never both, so the lock screen never lists an all-day event beside a timed one.
+
+    @Test func theLockScreenShowsOnlyTimedEventsWhenTodayHasAny() {
         let two = (0..<2).map { event("t\($0)", at(17, 11 + $0), at(17, 12 + $0)) }
         let four = (0..<4).map { event("u\($0)", at(17, 11 + $0), at(17, 12 + $0)) }
         let allDays = [allDay("a0", 17), allDay("a1", 17)]
-        #expect(TodayAgenda(events: two + allDays, now: at(17, 10), calendar: calendar).lockScreen() == [allDays[0]] + two)
+        #expect(TodayAgenda(events: two + allDays, now: at(17, 10), calendar: calendar).lockScreen() == two)
         #expect(TodayAgenda(events: four + allDays, now: at(17, 10), calendar: calendar).lockScreen() == Array(four.prefix(3)))
+        #expect(TodayAgenda(events: two + allDays, now: at(17, 10), calendar: calendar).lockScreen(lines: 1) == [two[0]])
+    }
+
+    @Test func theLockScreenShowsTheAllDayEventsWhenTodayHasNoTimedOnes() {
+        let allDays = [allDay("a2", 17), allDay("a0", 17), allDay("a1", 16, days: 3), allDay("a3", 17)]
+        let tomorrow = event("tomorrow", at(18, 9), at(18, 10))
+        let agenda = TodayAgenda(events: allDays + [tomorrow], now: at(17, 10), calendar: calendar)
+        #expect(agenda.lockScreen() == [allDays[1], allDays[2], allDays[0]])
+        #expect(agenda.lockScreen(lines: 1) == [allDays[1]])
+    }
+
+    @Test func theLockScreenIsEmptyWithNeither() {
+        let agenda = TodayAgenda(events: [event("tomorrow", at(18, 9), at(18, 10))], now: at(17, 10), calendar: calendar)
+        #expect(agenda.lockScreen().isEmpty)
+        #expect(agenda.isEmpty)
+    }
+
+    /// The fallback is decided at each instant: once today's last timed event is over, the all-day events come back,
+    /// and the timeline has an entry at exactly that end.
+    @Test func theLockScreenTurnsToTheAllDayEventsWhenTheLastTimedEventEnds() {
+        let meeting = event("meeting", at(17, 11), at(17, 12))
+        let holiday = allDay("holiday", 17)
+        let events = [meeting, holiday]
+        #expect(TodayAgenda(events: events, now: at(17, 10), calendar: calendar).lockScreen() == [meeting])
+        #expect(TodayAgenda(events: events, now: at(17, 11, 30), calendar: calendar).lockScreen() == [meeting])
+        #expect(TodayAgenda(events: events, now: at(17, 12), calendar: calendar).lockScreen() == [holiday])
+        #expect(WidgetTimeline.entryDates(for: events, now: at(17, 10), calendar: calendar).contains(at(17, 12)))
     }
 
     // MARK: Days

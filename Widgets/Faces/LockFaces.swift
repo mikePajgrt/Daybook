@@ -99,7 +99,8 @@ private struct LockWhen: View {
 }
 
 /// "Dnešní agenda", rectangle: up to three rows, each a station, the time in its slot and the title; fewer
-/// rows when the text size leaves room for fewer (timed events keep their place first, as in the app). No count.
+/// rows when the text size leaves room for fewer. Today's timed events only; the all-day ones only when no timed
+/// event is left today, never beside a timed one (`TodayAgenda.lockScreen`). No count.
 /// At accessibility sizes a title is kept whole rather than cut to a few letters: fewer rows, then the first event
 /// alone with its time under its title (as the app's agenda writes it at those sizes), and only then one cut row.
 struct LockAgendaFace: View {

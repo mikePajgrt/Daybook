@@ -37,8 +37,12 @@ public struct TodayAgenda: Equatable, Sendable {
         return AgendaFit(rows: shownAllDay + shownTimed, hiddenCount: count - shownTimed.count - shownAllDay.count)
     }
 
-    /// The lock screen's "Dnešní agenda" (spec 5.2): at most `lines` rows, no count.
-    public func lockScreen(lines: Int = 3) -> [EventInfo] { fitting(lines).rows }
+    /// The lock screen's "Dnešní agenda" (spec 5.2): at most `lines` rows, no count. Today's timed events that are
+    /// not over; only when none is left, the all-day ones. Never both: decided at `now`, so once the day's last timed
+    /// event ends (an entry of `WidgetTimeline`) the all-day events come back.
+    public func lockScreen(lines: Int = 3) -> [EventInfo] {
+        Array((timed.isEmpty ? allDay : timed).prefix(max(0, lines)))
+    }
 
     /// Title, then id, then start: a total order for all-day events.
     static func byTitle(_ a: EventInfo, _ b: EventInfo) -> Bool {
