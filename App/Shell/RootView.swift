@@ -396,6 +396,10 @@ struct RootView: View {
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 4)
         .accessibilityAddTraits(.isHeader)
+        // The title is text, not a control: dragging it moves the window, as the bar around it does.
+        .contentShape(Rectangle())
+        .gesture(WindowDragGesture())
+        .allowsWindowActivationEvents(true)
     }
     #endif
 
@@ -560,8 +564,10 @@ struct RootView: View {
             #else
             // The window title stays for the Window menu; the toolbar shows the period in the contract's type.
             .toolbar(removing: .title)
-            .themeToolbarBackground(Theme.ground, for: .windowToolbar)
-            .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
+            // A transparent bar over the views' own ground, which reaches under it. A painted bar
+            // (`toolbarBackground`) is a SwiftUI view laid across the whole title bar that takes every
+            // mouse-down, so the window could not be dragged by the bar.
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             #endif
     }
 }
